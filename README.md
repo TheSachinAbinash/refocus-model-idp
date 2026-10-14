@@ -1,0 +1,145 @@
+# ReFocus
+
+ReFocus is an academic research demonstrator that connects an embedded person/speech sensing device to a patient Android application and clinician/caregiver web dashboards.
+
+The device captures camera and microphone input, performs inference on Arduino-compatible hardware, and provides local feedback. The application service receives device summaries and makes check history, user-reported experiences, and support requests available to the assigned users.
+
+## Project status
+
+Repository initialized on 14 October 2026. The first backend milestone is implemented: device heartbeat/check ingestion, validated contracts, SQLite persistence, demo accounts, scoped authentication, and patient check-history/device-status reads. The delivery window is two weeks with two contributors.
+
+The backend can be exercised with clearly labelled fixtures while hardware work proceeds. The next milestone connects web/Android clients to that flow. Web and Android are both required delivery platforms.
+
+## Responsibilities
+
+| Workstream | Owner | Deliverables |
+| --- | --- | --- |
+| Application | Project owner | Backend, shared web/Android foundation, clinician/caregiver dashboards, patient Android app, deployment and application tests |
+| Hardware | Hardware teammate | Component identification, wiring, Arduino C++ firmware, embedded model training/deployment, local feedback, device communication and bench tests |
+
+The hardware teammate has received a separate implementation handoff. The device API below is the proposed v1 integration baseline from that handoff. Freeze its request/response schemas together before connecting firmware and application code.
+
+## Demonstration scope
+
+- Person presence and speech presence, with independent results for each modality.
+- Physical device activation and local OLED/speaker feedback.
+- Device status, latest result and history in the patient Android app.
+- Optional patient notes and support requests.
+- Assigned-patient history and support-request acknowledgement for caregivers.
+- Assigned-patient history, filters, simple trends and CSV export for clinicians.
+- Tamil and English interface text, with hardware speech evaluation for both languages.
+- Local server deployment, with the existing Azure VM available for a remote demonstration.
+
+Additional objects/sounds are stretch work after the required flow passes. iOS, full speech transcription, OTA model updates, a finished wearable enclosure and broad clinical-management features are outside the committed two-week scope.
+
+## Result semantics
+
+The application reports what the device observed during a specific capture window. It preserves missing-input, failed-capture and uncertain results. Person detection and speech detection remain independent: a silent person can produce a visual detection, and an off-camera voice can produce a speech detection.
+
+Use these observation states consistently across firmware, API, web and Android:
+
+| Observation | Meaning |
+| --- | --- |
+| `detected` | Valid model output meets the configured positive threshold |
+| `not_detected` | Usable input supports no detection in the captured window |
+| `uncertain` | Processed input falls within the policy's uncertainty range |
+| `unable_to_assess` | Sensor/model unavailable, capture failed, or input unsuitable |
+| `not_requested` | The modality was intentionally omitted |
+
+Capture status is recorded separately as `ok`, `unavailable`, `failed`, `unusable`, or `not_requested`. Invalid or missing model scores are `null`.
+
+Sensor observations do not establish whether a user's perception is a hallucination. User-reported experiences remain identifiable as self-reports. This demonstrator's evaluation covers technical and scripted bench behavior; clinical outcomes are follow-up research.
+
+## Planned architecture
+
+```mermaid
+flowchart LR
+  Device[Arduino-compatible device\nCapture, inference and local feedback] --> API[FastAPI service]
+  API --> DB[(SQLite)]
+  API --> Web[Clinician and caregiver web dashboards]
+  API --> Android[Patient Android app]
+  Android --> Commands[Remote check request]
+  Commands --> API
+  API --> Device
+```
+
+The backend stores and distributes device results. Inference runs on the external hardware. Local device checks continue when the server is unavailable; summary synchronization and app-origin commands require connectivity.
+
+| Component | Initial direction |
+| --- | --- |
+| Backend | Python, FastAPI and SQLite on one service instance |
+| Web | React, TypeScript and Vite, with responsive staff views |
+| Android | React Native and Expo, delivered as an installable APK |
+| Shared foundation | TypeScript API contracts, validation, translations, client logic and design tokens |
+| Device transport | Wi-Fi with JSON over HTTP(S); device-specific bearer credentials |
+| Hosting | Local integration first; the same service deployed to Azure when useful |
+
+Browser and native screens need platform-specific components. Shared logic and contracts keep their records and behavior consistent.
+
+## Proposed repository layout
+
+The backend, contracts, documentation and integration tests exist. Web, mobile and shared client implementation are next.
+
+```text
+refocus/
+  apps/
+    web/                    # Clinician and caregiver views
+    mobile/                 # Patient Android app
+  services/
+    api/                    # Backend, persistence and authorization
+  packages/
+    contracts/              # Device and application API definitions
+    shared/                 # Client utilities, translations and design tokens
+  docs/
+    device-contract.md      # Frozen firmware/backend contract
+    development.md          # Setup and local workflows
+    demo.md                 # End-to-end demonstration instructions
+  tests/
+    integration/            # Device-to-application scenarios
+  README.md
+```
+
+## Device API baseline
+
+Heartbeat and completion endpoints are implemented. Command polling/acknowledgement is reserved for the next milestone. Device requests use an assigned `device_id` and `Authorization: Bearer <device-token>`.
+
+| Endpoint | Purpose | Success response |
+| --- | --- | --- |
+| `POST /api/v1/device/heartbeat` | Firmware/version, uptime, busy state, sensor availability and queue status | `200` |
+| `POST /api/v1/device/checks` | Completed hardware check | `201` stored; `200` identical duplicate |
+| `GET /api/v1/device/commands/next` | Retrieve an app-origin check command | `200` command; `204` none |
+| `POST /api/v1/device/commands/{command_id}/ack` | Accept or reject a command | `200` |
+
+Completion records include stable device/boot/check IDs, command ID when applicable, origin, firmware/model/preprocessing/policy versions, clock status, capture windows, observations, quality/error codes, scores and measured timings.
+
+- Retries retain the original IDs and payload. The service deduplicates by `(device_id, boot_id, check_id)`.
+- Conflicting contents under the same identity receive `409`.
+- Device ownership comes from the credential; a mismatched body identity is rejected.
+- Unsynchronized UTC timestamps remain `null`; the service records receipt time separately.
+- Remote commands have expiry and duplicate-execution protection.
+- Normal device traffic contains summaries rather than raw camera/audio recordings.
+
+See the [device contract](docs/device-contract.md) and generated artifacts in [packages/contracts](packages/contracts/README.md) for the current baseline. Application login, assigned-patient history and device-status reads are implemented; remote command and care workflows follow next.
+
+## First milestones
+
+1. Define and validate the v1 device contract, including unavailable inputs, duplicate uploads, timing and command expiry.
+2. Build the backend heartbeat/check ingestion path and persistence with meaningful integration tests.
+3. Add demo accounts, role authorization and explicit patient/device assignments.
+4. Establish the shared client foundation and connect web/Android device status and history.
+5. Complete remote checks, patient notes, caregiver support acknowledgements and clinician export.
+6. Integrate the actual device, evaluate Tamil/English flows and failure scenarios, and package the demonstration.
+
+Hardware integration proceeds alongside application work. Mark development fixtures explicitly and distinguish them from real device events.
+
+## Completion criteria
+
+A physical check must produce hardware findings and local feedback, upload a summary, appear in the assigned patient's Android history, and be visible to the authorized clinician/caregiver web accounts. The system must handle unavailable sensors, repeated triggers, duplicate uploads, server disconnection/reconnection and restart behavior.
+
+The final package includes build/setup instructions, the web/service deployment, Android APK, device contract, demonstration script and recorded technical results. Hardware firmware, wiring, model artifacts and bench evidence are supplied by the hardware workstream.
+
+## Development setup
+
+The backend environment and fixture workflow are ready. Follow the [development guide](docs/development.md) to provision local demo accounts, start the API, send a labelled fixture event and read patient history. Web and Android applications are the next implementation milestone.
+
+Keep credentials in local environment/configuration files. Commit example configuration with placeholders. Keep generated databases, recordings, build outputs and private user records out of Git. Access to patient records must be enforced by the backend as well as reflected in the UI.
