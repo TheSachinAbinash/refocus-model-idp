@@ -9,6 +9,8 @@ node_modules/
 dist/
 build/
 .expo/
+apps/mobile/android/
+*.tsbuildinfo
 .gradle/
 local.properties
 *.apk

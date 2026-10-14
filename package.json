@@ -1,0 +1,25 @@
+{
+  "name": "refocus-model-idp",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @refocus/web dev",
+    "dev:android": "pnpm --filter @refocus/mobile start --android",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter @refocus/shared test",
+    "build:web": "pnpm --filter @refocus/web build",
+    "bundle:android": "pnpm --filter @refocus/mobile bundle:android",
+    "format": "prettier --write apps packages/shared *.json *.yaml docs/*.md README.md"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.0",
+    "@types/react-dom": "~19.2.0",
+    "typescript": "5.9.3",
+    "vitest": "5.0.4",
+    "prettier": "3.6.2"
+  }
+}

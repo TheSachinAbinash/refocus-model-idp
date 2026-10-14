@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/shared
+minimumReleaseAgeExclude:
+  - lucide-react@1.57.0
+nodeLinker: hoisted
+onlyBuiltDependencies:
+  - esbuild

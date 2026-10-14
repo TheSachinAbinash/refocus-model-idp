@@ -6,16 +6,16 @@ The device captures camera and microphone input, performs inference on Arduino-c
 
 ## Project status
 
-Repository initialized on 14 October 2026. The first backend milestone is implemented: device heartbeat/check ingestion, validated contracts, SQLite persistence, demo accounts, scoped authentication, and patient check-history/device-status reads. The delivery window is two weeks with two contributors.
+Repository initialized on 14 October 2026. Backend ingestion/persistence/authentication and the first shared web/Android client milestone are implemented. The clients display assigned patient records, independent person/speech findings, device status and check history in English/Tamil. The delivery window is two weeks with two contributors.
 
-The backend can be exercised with clearly labelled fixtures while hardware work proceeds. The next milestone connects web/Android clients to that flow. Web and Android are both required delivery platforms.
+The service and web client can be exercised with clearly labelled fixtures while hardware work proceeds. Android source, bundle export and native-project generation are verified; an installed APK and handset checks remain outstanding. Web and Android are both required delivery platforms.
 
 ## Responsibilities
 
-| Workstream | Owner | Deliverables |
-| --- | --- | --- |
-| Application | Project owner | Backend, shared web/Android foundation, clinician/caregiver dashboards, patient Android app, deployment and application tests |
-| Hardware | Hardware teammate | Component identification, wiring, Arduino C++ firmware, embedded model training/deployment, local feedback, device communication and bench tests |
+| Workstream  | Owner             | Deliverables                                                                                                                                     |
+| ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Application | Project owner     | Backend, shared web/Android foundation, clinician/caregiver dashboards, patient Android app, deployment and application tests                    |
+| Hardware    | Hardware teammate | Component identification, wiring, Arduino C++ firmware, embedded model training/deployment, local feedback, device communication and bench tests |
 
 The hardware teammate has received a separate implementation handoff. The device API below is the proposed v1 integration baseline from that handoff. Freeze its request/response schemas together before connecting firmware and application code.
 
@@ -38,13 +38,13 @@ The application reports what the device observed during a specific capture windo
 
 Use these observation states consistently across firmware, API, web and Android:
 
-| Observation | Meaning |
-| --- | --- |
-| `detected` | Valid model output meets the configured positive threshold |
-| `not_detected` | Usable input supports no detection in the captured window |
-| `uncertain` | Processed input falls within the policy's uncertainty range |
+| Observation        | Meaning                                                       |
+| ------------------ | ------------------------------------------------------------- |
+| `detected`         | Valid model output meets the configured positive threshold    |
+| `not_detected`     | Usable input supports no detection in the captured window     |
+| `uncertain`        | Processed input falls within the policy's uncertainty range   |
 | `unable_to_assess` | Sensor/model unavailable, capture failed, or input unsuitable |
-| `not_requested` | The modality was intentionally omitted |
+| `not_requested`    | The modality was intentionally omitted                        |
 
 Capture status is recorded separately as `ok`, `unavailable`, `failed`, `unusable`, or `not_requested`. Invalid or missing model scores are `null`.
 
@@ -65,20 +65,20 @@ flowchart LR
 
 The backend stores and distributes device results. Inference runs on the external hardware. Local device checks continue when the server is unavailable; summary synchronization and app-origin commands require connectivity.
 
-| Component | Initial direction |
-| --- | --- |
-| Backend | Python, FastAPI and SQLite on one service instance |
-| Web | React, TypeScript and Vite, with responsive staff views |
-| Android | React Native and Expo, delivered as an installable APK |
+| Component         | Initial direction                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| Backend           | Python, FastAPI and SQLite on one service instance                                 |
+| Web               | React, TypeScript and Vite, with responsive staff views                            |
+| Android           | React Native and Expo, delivered as an installable APK                             |
 | Shared foundation | TypeScript API contracts, validation, translations, client logic and design tokens |
-| Device transport | Wi-Fi with JSON over HTTP(S); device-specific bearer credentials |
-| Hosting | Local integration first; the same service deployed to Azure when useful |
+| Device transport  | Wi-Fi with JSON over HTTP(S); device-specific bearer credentials                   |
+| Hosting           | Local integration first; the same service deployed to Azure when useful            |
 
 Browser and native screens need platform-specific components. Shared logic and contracts keep their records and behavior consistent.
 
 ## Proposed repository layout
 
-The backend, contracts, documentation and integration tests exist. Web, mobile and shared client implementation are next.
+The backend, contracts, web client, native patient app, shared client package and integration tests exist.
 
 ```text
 refocus/
@@ -103,12 +103,12 @@ refocus/
 
 Heartbeat and completion endpoints are implemented. Command polling/acknowledgement is reserved for the next milestone. Device requests use an assigned `device_id` and `Authorization: Bearer <device-token>`.
 
-| Endpoint | Purpose | Success response |
-| --- | --- | --- |
-| `POST /api/v1/device/heartbeat` | Firmware/version, uptime, busy state, sensor availability and queue status | `200` |
-| `POST /api/v1/device/checks` | Completed hardware check | `201` stored; `200` identical duplicate |
-| `GET /api/v1/device/commands/next` | Retrieve an app-origin check command | `200` command; `204` none |
-| `POST /api/v1/device/commands/{command_id}/ack` | Accept or reject a command | `200` |
+| Endpoint                                        | Purpose                                                                    | Success response                        |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------- |
+| `POST /api/v1/device/heartbeat`                 | Firmware/version, uptime, busy state, sensor availability and queue status | `200`                                   |
+| `POST /api/v1/device/checks`                    | Completed hardware check                                                   | `201` stored; `200` identical duplicate |
+| `GET /api/v1/device/commands/next`              | Retrieve an app-origin check command                                       | `200` command; `204` none               |
+| `POST /api/v1/device/commands/{command_id}/ack` | Accept or reject a command                                                 | `200`                                   |
 
 Completion records include stable device/boot/check IDs, command ID when applicable, origin, firmware/model/preprocessing/policy versions, clock status, capture windows, observations, quality/error codes, scores and measured timings.
 
@@ -140,6 +140,6 @@ The final package includes build/setup instructions, the web/service deployment,
 
 ## Development setup
 
-The backend environment and fixture workflow are ready. Follow the [development guide](docs/development.md) to provision local demo accounts, start the API, send a labelled fixture event and read patient history. Web and Android applications are the next implementation milestone.
+Follow the [backend guide](docs/development.md) to provision accounts, start the API and send a labelled fixture. Follow the [client guide](docs/client-development.md) for web/Android setup, verification and the APK build path. The [demonstration script](docs/demo.md) covers the current software flow. Patient notes/support workflows, clinician export and remote commands are next.
 
 Keep credentials in local environment/configuration files. Commit example configuration with placeholders. Keep generated databases, recordings, build outputs and private user records out of Git. Access to patient records must be enforced by the backend as well as reflected in the UI.

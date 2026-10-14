@@ -1,0 +1,9 @@
+{
+  "build": {
+    "demo": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": { "REFOCUS_ALLOW_CLEARTEXT": "1" }
+    }
+  }
+}

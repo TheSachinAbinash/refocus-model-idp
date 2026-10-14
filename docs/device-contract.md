@@ -14,10 +14,10 @@ Pydantic models in `services/api/refocus_api/models.py` are the canonical valida
 
 ## Implemented device endpoints
 
-| Endpoint | Result |
-| --- | --- |
-| `POST /api/v1/device/heartbeat` | `200` for a valid authenticated heartbeat |
-| `POST /api/v1/device/checks` | `201` stored; `200` identical retry; `409` conflicting contents under an existing identity |
+| Endpoint                        | Result                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| `POST /api/v1/device/heartbeat` | `200` for a valid authenticated heartbeat                                                  |
+| `POST /api/v1/device/checks`    | `201` stored; `200` identical retry; `409` conflicting contents under an existing identity |
 
 Use `Authorization: Bearer <device-token>` and `Content-Type: application/json`. The body identity must match the device credential. Invalid credentials return `401`, identity mismatch `403`, and invalid data `422`.
 

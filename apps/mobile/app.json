@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "ReFocus",
+    "slug": "refocus-model-idp",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": { "package": "org.refocus.research", "versionCode": 1 }
+  }
+}

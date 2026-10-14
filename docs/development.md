@@ -1,6 +1,6 @@
 # Backend development
 
-The first milestone is a local FastAPI/SQLite service with device ingestion, contract validation, demo accounts, authentication and scoped check-history/device-status reads. Web and Android follow this foundation.
+The first milestone is a local FastAPI/SQLite service with device ingestion, contract validation, demo accounts, authentication and scoped check-history/device-status reads. The new web and Android clients use this foundation; see [client-development.md](client-development.md).
 
 ## Environment
 
@@ -35,7 +35,7 @@ The default database is `.local/refocus.sqlite3`. Set `REFOCUS_DATABASE_PATH` be
 .\.venv\Scripts\python.exe -m uvicorn refocus_api.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs` for the API explorer and `/health` for readiness. The explorer is API documentation; the finished web UI is still to be built.
+Open `http://127.0.0.1:8000/docs` for the API explorer and `/health` for readiness. Run `pnpm dev:web` for the application interface at `http://127.0.0.1:5173`.
 
 In another terminal with the same source path:
 
@@ -62,14 +62,14 @@ Sessions are random opaque bearer tokens, expire after eight hours, and are revo
 
 ## Application endpoints
 
-| Route | Purpose |
-| --- | --- |
-| `POST /api/v1/auth/login` | Username/password login |
-| `GET /api/v1/auth/me` | Current account |
-| `POST /api/v1/auth/logout` | Revoke current session |
-| `GET /api/v1/patients` | Permitted patients |
-| `GET /api/v1/patients/{patient_id}/checks` | Paginated check history |
-| `GET /api/v1/checks/{record_id}` | One permitted check |
+| Route                                       | Purpose                                  |
+| ------------------------------------------- | ---------------------------------------- |
+| `POST /api/v1/auth/login`                   | Username/password login                  |
+| `GET /api/v1/auth/me`                       | Current account                          |
+| `POST /api/v1/auth/logout`                  | Revoke current session                   |
+| `GET /api/v1/patients`                      | Permitted patients                       |
+| `GET /api/v1/patients/{patient_id}/checks`  | Paginated check history                  |
+| `GET /api/v1/checks/{record_id}`            | One permitted check                      |
 | `GET /api/v1/patients/{patient_id}/devices` | Heartbeat, freshness and device identity |
 
 ## Hardware provisioning and networking

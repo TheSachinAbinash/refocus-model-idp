@@ -1,0 +1,19 @@
+{
+  "name": "@refocus/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "typecheck": "tsc -p tsconfig.json",
+    "bundle:android": "expo export --platform android --output-dir dist"
+  },
+  "dependencies": {
+    "@refocus/shared": "workspace:*",
+    "expo": "55.0.31",
+    "expo-system-ui": "55.0.22",
+    "react": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-safe-area-context": "5.6.2"
+  }
+}
