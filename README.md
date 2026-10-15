@@ -1,14 +1,14 @@
-# ReFocus
+# re:Focus
 
-ReFocus is an academic research demonstrator that connects an embedded person/speech sensing device to a patient Android application and clinician/caregiver web dashboards.
+re:Focus is an academic research demonstrator that connects an embedded person/speech sensing device to a patient Android application and clinician/caregiver web dashboards.
 
 The device captures camera and microphone input, performs inference on Arduino-compatible hardware, and provides local feedback. The application service receives device summaries and makes check history, user-reported experiences, and support requests available to the assigned users.
 
 ## Project status
 
-Repository initialized on 14 October 2026. Backend ingestion/persistence/authentication and the first shared web/Android client milestone are implemented. The clients display assigned patient records, independent person/speech findings, device status and check history in English/Tamil. The delivery window is two weeks with two contributors.
+As of 15 October 2026, the approved web and Android UI implementation is accepted. The staff-only Quiet Care web workspace includes patient registration, versioned details/contacts, treatment/medications, clinician observations, caregiver assignment, Month/Week/Agenda scheduling, a notification inbox and personal profiles. The patient-only native app uses Form Sheet login and Guided Home, a device status ring, monthly activity history, notes/support and grouped Profile/Logs. English/Tamil clients preserve independent person/speech findings and fixture provenance. The delivery window is two weeks with two contributors.
 
-The service and web client can be exercised with clearly labelled fixtures while hardware work proceeds. Android source, bundle export and native-project generation are verified; an installed APK and handset checks remain outstanding. Web and Android are both required delivery platforms.
+The service and clients can be exercised with labelled fixtures while hardware work proceeds. Android APK version code 3 passed package, bundled code/assets, ARM libraries and signature inspection. The owner accepted its keyboard visibility fix, opaque cream floating dock, month-by-month heatmap with blank empty days and softer launcher icon. Earlier Galaxy S23 Ultra/Android 16 testing also covered patient sign-in/history, Tamil, notes/support, remote fixture checks, acknowledgement and reconnect recovery. Full updated cross-role/accessibility acceptance and actual hardware/model/log integration remain. See the [session checkpoint](docs/SESSION_CHECKPOINT.md), [UI decisions](docs/ux-design-decisions.md) and [Android build/testing guide](docs/android-testing.md).
 
 ## Responsibilities
 
@@ -30,7 +30,7 @@ The hardware teammate has received a separate implementation handoff. The device
 - Tamil and English interface text, with hardware speech evaluation for both languages.
 - Local server deployment, with the existing Azure VM available for a remote demonstration.
 
-Additional objects/sounds are stretch work after the required flow passes. iOS, full speech transcription, OTA model updates, a finished wearable enclosure and broad clinical-management features are outside the committed two-week scope.
+Additional objects/sounds are stretch work after the required flow passes. The approved record-editing/scheduling workflows are demonstrator features; a comprehensive EHR, iOS, full speech transcription, OTA model updates and a finished wearable enclosure remain outside the committed two-week scope.
 
 ## Result semantics
 
@@ -101,7 +101,7 @@ refocus/
 
 ## Device API baseline
 
-Heartbeat and completion endpoints are implemented. Command polling/acknowledgement is reserved for the next milestone. Device requests use an assigned `device_id` and `Authorization: Bearer <device-token>`.
+Heartbeat, completion, command polling and acknowledgement are implemented. Device requests use an assigned `device_id` and `Authorization: Bearer <device-token>`. The [hardware API update](docs/hardware-api-update.md) details remote commands.
 
 | Endpoint                                        | Purpose                                                                    | Success response                        |
 | ----------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------- |
@@ -119,7 +119,7 @@ Completion records include stable device/boot/check IDs, command ID when applica
 - Remote commands have expiry and duplicate-execution protection.
 - Normal device traffic contains summaries rather than raw camera/audio recordings.
 
-See the [device contract](docs/device-contract.md) and generated artifacts in [packages/contracts](packages/contracts/README.md) for the current baseline. Application login, assigned-patient history and device-status reads are implemented; remote command and care workflows follow next.
+See the [device contract](docs/device-contract.md), [hardware command update](docs/hardware-api-update.md) and generated [contracts](packages/contracts/README.md). Patient notes/support, caregiver acknowledgements, clinician reporting/export and remote commands use the same server-side assignments.
 
 ## First milestones
 
@@ -140,6 +140,6 @@ The final package includes build/setup instructions, the web/service deployment,
 
 ## Development setup
 
-Follow the [backend guide](docs/development.md) to provision accounts, start the API and send a labelled fixture. Follow the [client guide](docs/client-development.md) for web/Android setup, verification and the APK build path. The [demonstration script](docs/demo.md) covers the current software flow. Patient notes/support workflows, clinician export and remote commands are next.
+Follow the [backend guide](docs/development.md) to provision accounts and start the API, and the [client guide](docs/client-development.md) for web/Android setup. The [deployment guide](docs/deployment.md) covers unified web/API hosting and backups. The [evaluation script](docs/evaluation.md) covers care workflows, remote fixture checks and remaining physical-board gates. [Android testing](docs/android-testing.md) documents the local APK build and handset checklist.
 
 Keep credentials in local environment/configuration files. Commit example configuration with placeholders. Keep generated databases, recordings, build outputs and private user records out of Git. Access to patient records must be enforced by the backend as well as reflected in the UI.

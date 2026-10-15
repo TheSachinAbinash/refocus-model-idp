@@ -19,12 +19,21 @@ export function errorKey(error: unknown, login = false): TranslationKey {
   if (error.kind === 'contract') return 'contractError';
   if (error.status === 401) return login ? 'loginError' : 'expired';
   if (error.status === 429) return 'rateError';
+  if (error.status === 409) return 'conflictError';
+  if (error.status === 413) return 'exportLimit';
+  if (error.status === 403 || error.status === 404) return 'accessError';
+  if (error.status === 422) return 'validationError';
   return 'requestError';
 }
-function useSessionState(baseUrl: string, patientOnly: boolean) {
+function useSessionState(baseUrl: string, patientOnly: boolean, staffOnly: boolean) {
   const api = useMemo(() => new ApiClient(baseUrl), [baseUrl]);
   const [user, setUser] = useState<User | null>(null);
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguageState] = useState<Language>('en');
+  const languageEpoch = useRef(0);
+  const setLanguage = useCallback((value: Language) => {
+    languageEpoch.current++;
+    setLanguageState(value);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [authError, setAuthError] = useState<TranslationKey | null>(null);
   const epoch = useRef(0);
@@ -50,7 +59,26 @@ function useSessionState(baseUrl: string, patientOnly: boolean) {
         setAuthError('patientOnly');
         return;
       }
+      if (staffOnly && result.role === 'patient') {
+        await api.logout();
+        setAuthError('staffOnly');
+        return;
+      }
       setUser(result);
+      const languageAttempt = languageEpoch.current;
+      void api
+        .profile()
+        .then((profile) => {
+          if (
+            attempt === epoch.current &&
+            languageAttempt === languageEpoch.current &&
+            profile.version > 0
+          )
+            setLanguageState(profile.data.language);
+        })
+        .catch(() => {
+          /* Preference loading must not turn a successful sign-in into a failure. */
+        });
     } catch (error) {
       if (attempt === epoch.current) setAuthError(errorKey(error, true));
     } finally {
@@ -67,6 +95,12 @@ function useSessionState(baseUrl: string, patientOnly: boolean) {
       if (attempt === epoch.current) setAuthError(errorKey(error));
     }
   };
+  const refreshIdentity = async () => {
+    const attempt = epoch.current;
+    const identity = await api.me();
+    if (attempt === epoch.current)
+      setUser((current) => (current?.id === identity.id ? identity : current));
+  };
   return {
     api,
     user,
@@ -77,6 +111,7 @@ function useSessionState(baseUrl: string, patientOnly: boolean) {
     login,
     logout,
     expire,
+    refreshIdentity,
     t: (key: TranslationKey) => translate(language, key),
   };
 }
@@ -85,13 +120,15 @@ const SessionContext = createContext<Session | null>(null);
 export function SessionProvider({
   baseUrl,
   patientOnly = false,
+  staffOnly = false,
   children,
 }: {
   baseUrl: string;
   patientOnly?: boolean;
+  staffOnly?: boolean;
   children: ReactNode;
 }) {
-  const session = useSessionState(baseUrl, patientOnly);
+  const session = useSessionState(baseUrl, patientOnly, staffOnly);
   return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
 export function useSession() {
@@ -105,6 +142,8 @@ export function usePatients() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<TranslationKey | null>(null);
   const [retry, setRetry] = useState(0);
+  const userId = user?.id;
+  const userRole = user?.role;
   useEffect(() => {
     let active = true;
     setPatients([]);
@@ -130,8 +169,16 @@ export function usePatients() {
     return () => {
       active = false;
     };
-  }, [api, user, expire, retry]);
-  return { patients, loading, error, retry: () => setRetry((value) => value + 1) };
+  }, [api, userId, userRole, expire, retry]);
+  return {
+    patients,
+    loading,
+    error,
+    retry: () => {
+      setLoading(true);
+      setRetry((value) => value + 1);
+    },
+  };
 }
 type Snapshot = {
   records: CheckRecord[];
@@ -140,7 +187,10 @@ type Snapshot = {
   updatedAt: string | null;
 };
 const emptySnapshot: Snapshot = { records: [], devices: [], nextBeforeId: null, updatedAt: null };
-export function usePatientData(patientId: string) {
+export function usePatientData(
+  patientId: string,
+  filters: import('./contracts').CheckFilters = {},
+) {
   const { api, expire } = useSession();
   const [snapshot, setSnapshot] = useState<Snapshot>(emptySnapshot);
   const [loading, setLoading] = useState(true);
@@ -151,6 +201,7 @@ export function usePatientData(patientId: string) {
   const generation = useRef(0);
   const refreshAction = useRef<() => Promise<void>>(async () => {});
   const pageBusy = useRef(false);
+  const filterKey = JSON.stringify(filters);
   useEffect(() => {
     const scope = ++generation.current;
     let inFlight = false;
@@ -163,14 +214,20 @@ export function usePatientData(patientId: string) {
     const handleError = (error: unknown) => {
       if (scope !== generation.current) return;
       if (error instanceof ApiError && error.status === 401) expire();
-      else setError(errorKey(error));
+      else {
+        if (errorKey(error) === 'accessError') setSnapshot(emptySnapshot);
+        setError(errorKey(error));
+      }
     };
     const refresh = async () => {
       if (inFlight || scope !== generation.current) return;
       inFlight = true;
       setRefreshing(true);
       try {
-        const [page, devices] = await Promise.all([api.history(patientId), api.devices(patientId)]);
+        const [page, devices] = await Promise.all([
+          api.history(patientId, undefined, JSON.parse(filterKey)),
+          api.devices(patientId),
+        ]);
         if (scope !== generation.current) return;
         const firstPage = !initialized;
         setSnapshot((previous) => {
@@ -209,14 +266,14 @@ export function usePatientData(patientId: string) {
       generation.current++;
       clearInterval(interval);
     };
-  }, [api, patientId, expire]);
+  }, [api, patientId, expire, filterKey]);
   const loadMore = async () => {
     if (snapshot.nextBeforeId === null || pageBusy.current) return;
     const scope = generation.current;
     pageBusy.current = true;
     setLoadingMore(true);
     try {
-      const page = await api.history(patientId, snapshot.nextBeforeId);
+      const page = await api.history(patientId, snapshot.nextBeforeId, JSON.parse(filterKey));
       if (scope !== generation.current) return;
       setSnapshot((previous) => ({
         ...previous,
@@ -227,7 +284,10 @@ export function usePatientData(patientId: string) {
     } catch (error) {
       if (scope === generation.current) {
         if (error instanceof ApiError && error.status === 401) expire();
-        else setError(errorKey(error));
+        else {
+          if (errorKey(error) === 'accessError') setSnapshot(emptySnapshot);
+          setError(errorKey(error));
+        }
       }
     } finally {
       if (scope === generation.current) {

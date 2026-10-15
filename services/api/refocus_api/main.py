@@ -7,11 +7,16 @@ from typing import Annotated
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.staticfiles import StaticFiles
 
 from .config import Settings
 from .database import Database, check_response, iso_time
 from .models import DeviceCheck, Heartbeat, Login
 from .security import hash_password, new_token, verify_password
+from .workflows import filters, register_workflows
+from .care_management import register_care_management
+from .scheduling import register_scheduling
+from .device_logs import register_device_logs
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -27,7 +32,7 @@ def create_app(settings: Settings | None = None, clock=time.time):
         database.initialize()
         yield
 
-    app = FastAPI(title='ReFocus API', version='0.1.0', lifespan=lifespan)
+    app = FastAPI(title='ReFocus API', version='0.3.0', lifespan=lifespan)
     app.state.database = database
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
                        allow_methods=['GET', 'POST'], allow_headers=['Authorization', 'Content-Type'])
@@ -109,9 +114,9 @@ def create_app(settings: Settings | None = None, clock=time.time):
     def complete_check(body: DeviceCheck, response: Response, device=Depends(current_device)):
         if body.device_id != device['id']:
             raise HTTPException(403, 'Device identity does not match credential')
-        if body.origin == 'app':
-            raise HTTPException(409, 'Remote command lifecycle is not enabled in this milestone')
         outcome, row = database.ingest(device, body.model_dump(mode='json'), clock())
+        if outcome == 'command_invalid':
+            raise HTTPException(409, 'Completion needs an accepted command for this device and boot')
         if outcome == 'conflict':
             raise HTTPException(409, 'Check identity already exists with different content')
         response.status_code = 201 if outcome == 'created' else 200
@@ -123,9 +128,9 @@ def create_app(settings: Settings | None = None, clock=time.time):
 
     @app.get('/api/v1/patients/{patient_id}/checks')
     def history(patient_id: str, limit: Annotated[int, Query(ge=1, le=100)] = 20,
-                before_id: Annotated[int | None, Query(ge=1)] = None, user=Depends(current_user)):
+                before_id: Annotated[int | None, Query(ge=1)] = None, criteria=Depends(filters), user=Depends(current_user)):
         require_patient(user, patient_id)
-        rows = database.list_checks(patient_id, limit, before_id)
+        rows = database.list_checks(patient_id, limit, before_id, criteria)
         return {'items': [check_response(r) for r in rows[:limit]],
                 'next_before_id': rows[limit - 1]['id'] if len(rows) > limit else None}
 
@@ -150,4 +155,10 @@ def create_app(settings: Settings | None = None, clock=time.time):
                           'heartbeat': json.loads(row['heartbeat_json']) if row['heartbeat_json'] else None})
         return {'items': items}
 
+    register_workflows(app, database, current_user, current_device, require_patient, settings, clock)
+    register_care_management(app, database, current_user, require_patient, clock)
+    register_scheduling(app, database, current_user, require_patient, clock)
+    register_device_logs(app, database, current_user, current_device, require_patient, clock)
+    if settings.web_directory is not None:
+        app.mount('/', StaticFiles(directory=settings.web_directory, html=True), name='web')
     return app

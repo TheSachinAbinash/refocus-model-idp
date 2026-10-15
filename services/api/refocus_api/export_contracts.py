@@ -2,7 +2,8 @@ import json
 
 from .config import ROOT
 from .main import create_app
-from .models import DeviceCheck, Heartbeat
+from .models import CommandAck, DeviceCheck, Heartbeat, RemoteCommand
+from .device_logs import DeviceLogBatch
 
 
 def main():
@@ -11,6 +12,9 @@ def main():
     artifacts = {
         'device-check.v1.schema.json': DeviceCheck.model_json_schema(),
         'heartbeat.v1.schema.json': Heartbeat.model_json_schema(),
+        'command-ack.v1.schema.json': CommandAck.model_json_schema(),
+        'remote-command.v1.schema.json': RemoteCommand.model_json_schema(),
+        'device-logs.v1.schema.json': DeviceLogBatch.model_json_schema(),
         'openapi.json': create_app().openapi(),
     }
     for name, contents in artifacts.items():

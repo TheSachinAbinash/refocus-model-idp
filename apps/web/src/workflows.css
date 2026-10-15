@@ -1,0 +1,205 @@
+.workflow-panel {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  margin-top: 24px;
+  overflow: hidden;
+}
+.workflow-intro {
+  padding: 0 23px 18px;
+  color: #64755d;
+  font-size: 12px;
+}
+.workflow-panel > .notice {
+  margin: 12px 23px;
+}
+.care-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 0 23px 23px;
+}
+.care-composer {
+  padding: 18px;
+  background: #f8faf5;
+  border: 1px solid #e1e7db;
+  border-radius: 9px;
+  min-width: 0;
+}
+.care-composer h3,
+.care-list h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+.care-composer label,
+.report-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #62735b;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.care-composer textarea,
+.care-composer select,
+.report-filters input,
+.report-filters select {
+  width: 100%;
+  border: 1px solid #dce5d6;
+  border-radius: 7px;
+  padding: 11px;
+  color: #27472e;
+  background: #fff;
+  font: inherit;
+}
+.care-composer textarea {
+  resize: vertical;
+  min-height: 95px;
+}
+.care-composer .muted {
+  margin-top: 11px;
+}
+.care-record {
+  border-top: 1px solid #e7ede0;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+.care-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  color: #345238;
+  line-height: 1.8;
+}
+.success-message {
+  padding: 10px 0;
+  color: #396738;
+  font-size: 12px;
+}
+.command-buttons {
+  padding: 0 23px 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.command-record {
+  padding: 16px 23px;
+  border-top: 1px solid #e7ede0;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  font-size: 12px;
+}
+.command-record > div {
+  min-width: 0;
+}
+.command-record .source-pill {
+  margin-left: 9px;
+}
+.command-record p {
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+.command-state {
+  text-align: right;
+  min-width: 100px;
+}
+.report-panel {
+  padding: 23px;
+}
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 13px;
+}
+.report-filters label {
+  max-width: 220px;
+  flex: 1 1 180px;
+  margin-bottom: 0;
+}
+.report-total {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 24px 0;
+  font-size: 14px;
+}
+.report-total strong {
+  font-size: 30px;
+  font-weight: 500;
+}
+.report-total .button {
+  margin-left: auto;
+}
+.report-panel > .care-grid {
+  padding: 0;
+}
+.report-panel > .muted {
+  margin-top: 15px;
+}
+.report-panel > .table-scroll {
+  margin: 20px -23px;
+}
+.report-counts {
+  padding: 18px;
+  background: #f8faf5;
+  border: 1px solid #e1e7db;
+  border-radius: 9px;
+}
+.report-counts h3 {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.report-counts .sensor-row {
+  font-size: 12px;
+}
+.report-panel .table-scroll table {
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .care-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .command-record {
+    flex-direction: column;
+  }
+  .command-state {
+    text-align: left;
+  }
+  .report-total {
+    flex-wrap: wrap;
+  }
+  .report-total .button {
+    margin-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .care-grid {
+    padding: 0 18px 18px;
+    gap: 18px;
+  }
+  .workflow-intro {
+    padding: 0 18px 16px;
+  }
+  .command-buttons {
+    padding: 0 18px 15px;
+  }
+  .command-record {
+    padding: 16px 18px;
+  }
+  .report-panel {
+    padding: 18px;
+  }
+  .report-panel > .table-scroll {
+    margin: 20px -18px;
+  }
+  .report-filters label {
+    max-width: 100%;
+  }
+}

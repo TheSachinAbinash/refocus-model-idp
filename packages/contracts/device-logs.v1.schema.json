@@ -1,0 +1,86 @@
+{
+  "$defs": {
+    "LogEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "enum": [
+            "debug",
+            "info",
+            "warning",
+            "error"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 1000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "uptime_ms": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "title": "Uptime Ms",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "uptime_ms",
+        "level",
+        "message"
+      ],
+      "title": "LogEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "boot_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Boot Id",
+      "type": "string"
+    },
+    "device_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Device Id",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/LogEntry"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Entries",
+      "type": "array"
+    },
+    "firmware_version": {
+      "maxLength": 96,
+      "minLength": 1,
+      "title": "Firmware Version",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "device_id",
+    "boot_id",
+    "batch_id",
+    "firmware_version",
+    "entries"
+  ],
+  "title": "DeviceLogBatch",
+  "type": "object"
+}

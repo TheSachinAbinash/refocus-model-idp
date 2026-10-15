@@ -1,6 +1,6 @@
 # Web and Android development
 
-The second milestone supplies two new clients over the existing FastAPI service. All observations come from that service; neither client performs model inference. The web workspace supports clinician/caregiver accounts and a patient view. Android accepts patient accounts only.
+The clients share the existing FastAPI service. All device observations come from that service; neither client performs model inference. The web workspace accepts clinician/caregiver accounts only; the patient interface is native Android only. Current implementation and acceptance status are in [SESSION_CHECKPOINT.md](SESSION_CHECKPOINT.md).
 
 ## Install and run the web client
 
@@ -15,7 +15,7 @@ Start the API using [the backend guide](development.md). The web preview is `htt
 
 Use the accounts in the ignored `.local/demo-credentials.json`. Roles and patient assignments come from the backend. Staff see patient A; patient B has an empty history and no assigned device. Send the fixture with `refocus_api.emit_fixture` to populate patient A. The development fixtures remain labelled throughout the interface.
 
-The workspace includes assigned patients, independent person/speech observations, current device heartbeat status, history pagination, person/source filters and full check metadata. Filters apply to loaded records, not the entire database. Status/history refresh every ten seconds; manual refresh is also available. A failed refresh keeps previously loaded records with an error message. An overdue heartbeat is never presented as a live connection.
+The workspace includes assigned patients, independent person/speech observations, current heartbeat status, paginated history, server-side web history/report filters and full check metadata. Native full history is paginated; its monthly heatmap aggregates every page in the selected UTC receipt-date month. Web Overview retains its 12-week heatmap. Status/history refresh every ten seconds; manual refresh is also available. A failed refresh keeps labelled stale records; an overdue heartbeat is never presented as a live connection.
 
 ## Shared package
 
@@ -43,7 +43,7 @@ To configure a default address, copy `apps/mobile/.env.example` to `apps/mobile/
 
 `pnpm bundle:android` verifies Metro resolution and exports an Android Hermes bundle to `apps/mobile/dist`. This is **not an APK** and does not establish that the app runs on a handset.
 
-This machine currently has no Android SDK/emulator configured. After installing Android Studio, its Android SDK and JDK 17, a local native smoke build is:
+This machine has a portable JDK 17 and Android SDK installed under ignored `.local`. Build the standalone demo APK with `scripts/build_android.ps1`; see [the local build and handset guide](android-testing.md). An emulator is not configured. On a machine with an Android SDK and connected phone/emulator, an alternative native development build is:
 
 ```powershell
 $env:REFOCUS_ALLOW_CLEARTEXT = '1'
@@ -73,6 +73,16 @@ Remove-Item Env:REFOCUS_LIVE_API_URL
 
 It checks all four accounts, expected patient assignments, record/device response compatibility, unauthorized-patient rejection and logout. It does not print credentials. Normal tests skip that one live test and run the independent shared-client suite. `pnpm format` formats the client sources and Markdown.
 
-## Next application milestone
+## Care, reports and remote checks
 
-Add patient notes/support requests and caregiver acknowledgements, clinician export, then the app-origin command lifecycle. Remote checks need expiry, busy/rejection handling, accepted/completed/failed states and correlation with the device's completion. Until that lifecycle exists, these clients direct users to the physical device button.
+The web now connects persisted patient registration, contact/details editing, caregiver access assignment, treatment/medications, clinician observations, version history, profile/preferences, Month/Week/Agenda appointments and notification inbox state. Staff edits require explicit review/reason; version conflicts retain drafts for review and uncertain delivery retries retain the same request identity. Clinical writes remain clinician-only; caregivers can update phone/contacts and acknowledge support.
+
+Android uses native Form Sheet/Guided Home, local fonts/artwork, an SVG status ring with reduced-motion support, an opaque cream floating dock, monthly history heatmap, notes/support and grouped Profile/Logs. Login inputs use keyboard avoidance and measured focus scrolling. The owner accepted version 3's UI refinements and softer launcher icon; complete workflow/accessibility acceptance remains separate. Dependencies match SDK 55 bundled versions and font OFL licenses ship in the APK. Optional firmware logs are documented in [device-logs.md](device-logs.md).
+
+Run `scripts/run-care-ui-qa.ps1` for isolated browser mutation acceptance. It starts its own API on 8001 and creates a new ignored QA database; keep the Vite frontend on 5173 available. Do not point this script at the live demo database.
+
+Patients create notes/support from Android with optional check links. Submissions keep the same request ID on an unconfirmed-delivery retry; the backend rejects conflicting reuse. Only assigned caregivers acknowledge requests, and Android displays the saved acknowledgement. Clinicians have a patient-local report view with server-side date/person/speech/source filters, actual counts and CSV export (maximum 5,000 filtered checks).
+
+Patient clients can request a remote check when a device has a recent heartbeat and no active work. The shared UI displays queued, accepted, completed, rejected, expired and failed states, including late receipt after a server timeout. Physical-button checks remain independent. Use [the fixture/evaluation guide](evaluation.md) while waiting for real hardware and [the hardware API update](hardware-api-update.md) for firmware integration.
+
+Portable local Android build scripts and a handset checklist are in [android-testing.md](android-testing.md). Installed-handset acceptance remains separate from type checks, Metro export and APK assembly.

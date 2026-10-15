@@ -60,7 +60,45 @@ class Database:
                     UNIQUE(device_id, boot_id, check_id)
                 );
                 CREATE INDEX IF NOT EXISTS checks_patient_id ON checks(patient_id, id DESC);
+                CREATE TABLE IF NOT EXISTS notes (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    patient_id TEXT NOT NULL REFERENCES users(id), request_id TEXT NOT NULL,
+                    text TEXT NOT NULL, check_record_id INTEGER REFERENCES checks(id), created_at REAL NOT NULL,
+                    UNIQUE(patient_id, request_id)
+                );
+                CREATE TABLE IF NOT EXISTS support_requests (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    patient_id TEXT NOT NULL REFERENCES users(id), request_id TEXT NOT NULL,
+                    text TEXT NOT NULL, check_record_id INTEGER REFERENCES checks(id), created_at REAL NOT NULL,
+                    acknowledged_at REAL, acknowledged_by TEXT REFERENCES users(id),
+                    UNIQUE(patient_id, request_id)
+                );
+                CREATE TABLE IF NOT EXISTS commands (
+                    command_id TEXT PRIMARY KEY, patient_id TEXT NOT NULL REFERENCES users(id),
+                    device_id TEXT NOT NULL REFERENCES devices(id), request_id TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN ('queued','accepted','completed','rejected','expired','failed')),
+                    created_at REAL NOT NULL, expires_at REAL NOT NULL, accepted_at REAL,
+                    execution_deadline REAL, finished_at REAL, boot_id TEXT, reason_code TEXT,
+                    record_id INTEGER UNIQUE REFERENCES checks(id), late_completion INTEGER NOT NULL DEFAULT 0,
+                    UNIQUE(patient_id, request_id)
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS one_active_command ON commands(device_id)
+                    WHERE status IN ('queued','accepted');
+                CREATE INDEX IF NOT EXISTS notes_patient_id ON notes(patient_id, id DESC);
+                CREATE INDEX IF NOT EXISTS support_patient_id ON support_requests(patient_id, id DESC);
+                CREATE INDEX IF NOT EXISTS commands_patient_time ON commands(patient_id, created_at DESC);
             ''')
+            from .care_management import SCHEMA
+            con.executescript(SCHEMA)
+            from .scheduling import SCHEMA as scheduling_schema
+            con.executescript(scheduling_schema)
+            from .device_logs import SCHEMA as log_schema
+            con.executescript(log_schema)
+            support_columns = {row['name'] for row in con.execute('PRAGMA table_info(support_requests)')}
+            if 'request_type' not in support_columns:
+                con.execute("ALTER TABLE support_requests ADD COLUMN request_type TEXT NOT NULL DEFAULT 'check_in'")
+            if 'urgent' not in support_columns:
+                con.execute('ALTER TABLE support_requests ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0')
 
     def user_by_name(self, username):
         with self.connect() as con:
@@ -103,6 +141,18 @@ class Database:
         canonical = json.dumps(payload, sort_keys=True, separators=(',', ':'), allow_nan=False)
         key = (device['id'], payload['boot_id'], payload['check_id'])
         with self.connect() as con:
+            con.execute('BEGIN IMMEDIATE')
+            existing = con.execute('SELECT * FROM checks WHERE device_id = ? AND boot_id = ? AND check_id = ?', key).fetchone()
+            if existing is not None:
+                return ('duplicate' if existing['payload_json'] == canonical else 'conflict'), existing
+            command = None
+            if payload['origin'] == 'app':
+                expire_commands(con, now)
+                command = con.execute('SELECT * FROM commands WHERE command_id = ? AND device_id = ?',
+                                      (payload['command_id'], device['id'])).fetchone()
+                late = command and command['status'] == 'failed' and command['reason_code'] == 'completion_timeout'
+                if command is None or (command['status'] != 'accepted' and not late) or command['boot_id'] != payload['boot_id']:
+                    return 'command_invalid', None
             cursor = con.execute('''INSERT INTO checks
                 (device_id,patient_id,boot_id,check_id,payload_json,received_at,is_fixture)
                 VALUES (?,?,?,?,?,?,?) ON CONFLICT(device_id,boot_id,check_id) DO NOTHING''',
@@ -110,12 +160,17 @@ class Database:
             row = con.execute('SELECT * FROM checks WHERE device_id = ? AND boot_id = ? AND check_id = ?', key).fetchone()
             if row['payload_json'] != canonical:
                 return 'conflict', row
+            if command is not None:
+                con.execute("""UPDATE commands SET status='completed', record_id=?, finished_at=?,
+                    reason_code=NULL, late_completion=? WHERE command_id=?""",
+                    (row['id'], now, int(now >= command['execution_deadline']), command['command_id']))
             return ('created' if cursor.rowcount == 1 else 'duplicate'), row
 
-    def list_checks(self, patient_id, limit, before_id):
+    def list_checks(self, patient_id, limit, before_id, filters=None):
+        where, values = check_where(patient_id, filters)
         with self.connect() as con:
-            return con.execute('''SELECT * FROM checks WHERE patient_id = ? AND (? IS NULL OR id < ?)
-                ORDER BY id DESC LIMIT ?''', (patient_id, before_id, before_id, limit + 1)).fetchall()
+            return con.execute(f'''SELECT * FROM checks WHERE {where} AND (? IS NULL OR id < ?)
+                ORDER BY id DESC LIMIT ?''', (*values, before_id, before_id, limit + 1)).fetchall()
 
     def check_by_id(self, record_id):
         with self.connect() as con:
@@ -134,3 +189,24 @@ def check_response(row):
         'data_source': 'fixture' if row['is_fixture'] else 'hardware',
         'check': json.loads(row['payload_json']),
     }
+
+
+def check_where(patient_id, filters=None):
+    clauses, values = ['patient_id = ?'], [patient_id]
+    for key, value in (filters or {}).items():
+        if value is None:
+            continue
+        expression = {'from_utc': 'received_at >= ?', 'to_utc': 'received_at < ?',
+                      'vision': "json_extract(payload_json, '$.vision.observation') = ?",
+                      'audio': "json_extract(payload_json, '$.audio.observation') = ?",
+                      'source': 'is_fixture = ?'}[key]
+        clauses.append(expression)
+        values.append(int(value == 'fixture') if key == 'source' else value)
+    return ' AND '.join(clauses), values
+
+
+def expire_commands(con, now):
+    con.execute("""UPDATE commands SET status='expired', finished_at=?, reason_code='acceptance_timeout'
+        WHERE status='queued' AND expires_at <= ?""", (now, now))
+    con.execute("""UPDATE commands SET status='failed', finished_at=?, reason_code='completion_timeout'
+        WHERE status='accepted' AND execution_deadline <= ?""", (now, now))

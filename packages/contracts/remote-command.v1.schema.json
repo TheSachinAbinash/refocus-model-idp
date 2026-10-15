@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "command_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Command Id",
+      "type": "string"
+    },
+    "expires_in_ms": {
+      "maximum": 30000,
+      "minimum": 1,
+      "title": "Expires In Ms",
+      "type": "integer"
+    },
+    "modalities": {
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "const": "vision",
+          "type": "string"
+        },
+        {
+          "const": "audio",
+          "type": "string"
+        }
+      ],
+      "title": "Modalities",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "type": {
+      "const": "check",
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "command_id",
+    "type",
+    "modalities",
+    "expires_in_ms"
+  ],
+  "title": "RemoteCommand",
+  "type": "object"
+}

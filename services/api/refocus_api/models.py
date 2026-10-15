@@ -114,3 +114,45 @@ class Heartbeat(Contract):
 class Login(Contract):
     username: str = Field(min_length=1, max_length=128)
     password: str = Field(min_length=1, max_length=256)
+
+
+class NoteCreate(Contract):
+    request_id: Identifier
+    text: str = Field(min_length=1, max_length=2000)
+    check_record_id: int | None = Field(default=None, strict=True, ge=1)
+
+    @field_validator('text', mode='before')
+    @classmethod
+    def trim_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class SupportCreate(NoteCreate):
+    request_type: Literal['check_in', 'special_request'] = 'check_in'
+    urgent: bool = Field(default=False, strict=True)
+
+
+class CommandCreate(Contract):
+    request_id: Identifier
+    device_id: Identifier
+
+
+class CommandAck(Contract):
+    schema_version: Literal[1]
+    boot_id: Identifier
+    status: Literal['accepted', 'rejected', 'failed']
+    reason_code: Version | None = None
+
+    @model_validator(mode='after')
+    def reason_matches_state(self):
+        if (self.status == 'accepted') != (self.reason_code is None):
+            raise ValueError('Accepted commands have no reason; rejected/failed commands need a reason')
+        return self
+
+
+class RemoteCommand(Contract):
+    schema_version: Literal[1]
+    command_id: Identifier
+    type: Literal['check']
+    modalities: tuple[Literal['vision'], Literal['audio']]
+    expires_in_ms: int = Field(strict=True, ge=1, le=30000)

@@ -1,5 +1,6 @@
 import argparse
 import json
+import sqlite3
 from pathlib import Path
 
 from .config import ROOT, Settings
@@ -64,13 +65,28 @@ def main():
     device.add_argument('--device-id', required=True)
     device.add_argument('--patient-id', required=True)
     device.add_argument('--output', type=Path, required=True)
+    backup = sub.add_parser('backup')
+    backup.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     db = Database(Settings.from_env().database_path)
+    if args.command == 'backup' and not db.path.exists():
+        raise SystemExit('No database exists at the configured path; nothing to back up.')
     db.initialize()
     if args.command == 'seed-demo':
         seed_demo(db, args.output)
-    else:
+    elif args.command == 'provision-device':
         provision_device(db, args.device_id, args.patient_id, args.output)
+    else:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        if args.output.resolve() == db.path.resolve():
+            raise SystemExit('Backup destination cannot be the active database.')
+        try:
+            args.output.touch(exist_ok=False)
+        except FileExistsError:
+            raise SystemExit('Backup already exists; choose a new output path.')
+        with db.connect() as source, sqlite3.connect(args.output) as destination:
+            source.backup(destination)
+        print(f'Consistent SQLite backup saved: {args.output.resolve()}')
 
 
 if __name__ == '__main__':

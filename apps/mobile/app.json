@@ -1,11 +1,20 @@
 {
   "expo": {
-    "name": "ReFocus",
+    "name": "re:Focus",
+    "icon": "./assets/icon.png",
     "slug": "refocus-model-idp",
     "version": "0.1.0",
     "platforms": ["android"],
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "android": { "package": "org.refocus.research", "versionCode": 1 }
+    "android": {
+      "package": "org.refocus.research",
+      "versionCode": 3,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#f8f7ef"
+      }
+    }
   }
 }

@@ -21,7 +21,7 @@ Pydantic models in `services/api/refocus_api/models.py` are the canonical valida
 
 Use `Authorization: Bearer <device-token>` and `Content-Type: application/json`. The body identity must match the device credential. Invalid credentials return `401`, identity mismatch `403`, and invalid data `422`.
 
-Command polling/acknowledgement is reserved for the next milestone. App-origin completions currently return `409`, because this service cannot yet issue a remote command. Physical button integration can proceed independently.
+Remote polling and acknowledgement are implemented. See [the hardware integration update](hardware-api-update.md) for exact acceptance, expiry, completion correlation and retry rules. Physical-button integration continues independently.
 
 ## Completion rules
 
@@ -33,7 +33,7 @@ Person and speech observations remain independent. Each modality includes captur
 - An omitted modality uses `not_requested` for capture and observation, with null model outputs.
 - Paired capture endpoints are ordered and fall within the overall check interval.
 - Uptime and latency values are nonnegative integer milliseconds. Total latency equals completed uptime minus started uptime and includes capture-to-local-feedback time.
-- Physical origin uses `button` and null command ID. The shape reserves app origin with a command ID for later integration.
+- Physical origin uses `button` and null command ID. App origin requires an issued command accepted by the same device and boot.
 - An unsynchronized device sends null UTC capture time. A synchronized time requires an explicit timezone and is normalized to UTC.
 - Unknown fields, including raw media, are rejected. An unavailable score is null rather than zero.
 
