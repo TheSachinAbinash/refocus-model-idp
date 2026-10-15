@@ -54,6 +54,16 @@ The caregiver web dashboard displayed the phone's note/support and completed fix
 
 Relaunch/re-authentication, incorrect credentials, staff-account rejection and patient B isolation still need native verification. Tamil switching passed; detailed typography, keyboard and accessibility checks remain part of the checklist below. The results above establish the main fixture-based demo workflow on this handset, rather than exhaustive Android acceptance or physical-board inference performance.
 
+## Version 3 isolated cross-role pass — 15 October 2026
+
+The owner tested the accepted version 3 on the same Galaxy S23 Ultra / Android 16 using a separate QA server at `http://192.168.1.15:8001`. Its database and credentials are under ignored `.local/qa/workflow-ef0f687dc331`; existing demo records were preserved and their table digests matched the pre-test snapshot.
+
+Owner-confirmed passes: QA patient A sign-in; clinician-created v1 plan, placeholder medication and emergency contact visibility; phone note and Special request submission; caregiver acknowledgement returning to the phone; refreshed v2 plan; connection-error reporting and recovery with saved entries intact; close/reopen with records retained. A remote fixture check completed with the Fixture label, person not detected and speech detected. Backend and caregiver web evidence correlated that command with fixture check #1. The simulator was then stopped.
+
+The owner also confirmed native incorrect-password rejection, staff-account rejection and patient B isolation, then signed back into QA patient A. These results extend the earlier version 3 visual acceptance. Native session expiry still needs a dedicated test. See [cross-role-acceptance.md](cross-role-acceptance.md) for the complete matrix, API evidence and limits.
+
+Version 3 has **no appointment list or clinician-observation screen**. Patient appointment delivery is therefore incomplete even though staff calendar and authorized API reads work. No APK or accepted visual design was changed in this validation pass. Actual board inference and real firmware logs remain unverified.
+
 ## Handset workflow checks
 
 1. Confirm Android 7/API 24 or newer and an ARM handset architecture.

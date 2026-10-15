@@ -2,6 +2,18 @@
 
 This is the main handoff for resuming the project in the original project chat. The UI/UX implementation is accepted. The owner authorized updating documentation and committing/pushing the current source milestone to `origin/main` before ending this session. The commit containing this checkpoint records that milestone; use Git history for its final commit identity. No production deployment or scheduled continuation was requested.
 
+## Cross-role validation follow-up — 15 October
+
+The accepted milestone was inspected at `f14d614` on `main`, initially clean and matching the local `origin/main` reference. This follow-up preserves all accepted web/Android version 3 decisions and changes no application source/assets/APK. Its QA provisioning script, lifecycle test and evidence documentation are recorded in the commit containing this follow-up. The owner requested this checkpoint commit before the next task; no push was performed for this follow-up.
+
+See [cross-role-acceptance.md](cross-role-acceptance.md) for the evidence matrix and remaining gates. The baseline API suite passed 63 tests; the new isolated registered-patient lifecycle test passed separately. Clinician web care/contact updates reached Android; the owner confirmed v2 plan refresh, notes/support, caregiver acknowledgement, reconnect and app relaunch. The caregiver read the phone note, clinician observation and appointment. A phone-requested fixture check completed and correlated with check #1, retaining fixture provenance and independent person/speech results. The owner also confirmed incorrect-password rejection, staff-account rejection and patient B isolation, then signed back into QA patient A.
+
+**Functional gap:** Android has no patient appointment discovery/view or clinician-observation view. The API has assigned single-record reads but its appointment list is staff-only. Do not claim complete patient appointment delivery. Plan the patient appointment capability next; decide patient-facing observation scope separately. Accepted UI styling remains fixed.
+
+All live acceptance mutations use ignored `.local/qa/workflow-ef0f687dc331/qa.sqlite3` on **8001** with separate QA credentials. The owner’s phone uses `http://192.168.1.15:8001`; the current run pointer is `.local/qa/workflow-current.json`. The QA API remains available; its fixture simulator was stopped after the completed check. Existing demo table digests matched their pre-test snapshot. No port-8000 demo server was started in this follow-up.
+
+Physical firmware/model integration and real device-log uploads remain outstanding. Fixture results provide no hardware or model-quality evidence. Broader accessibility, localization and native expired-session testing remain separate gates.
+
 ## Current state
 
 - Repository: `TheSachinAbinash/refocus-model-idp`, branch `main`. The remote was synchronized with local HEAD (`88cef60`) before this milestone was staged. The snapshot includes the supporting care/command/deployment work retained from the prior session as well as the approved UI implementation.
@@ -26,7 +38,7 @@ Source, assets, contracts, scripts and documentation belong in Git. APKs, genera
 ## Next session
 
 1. Read this checkpoint and [UI_UX_SESSION_CHECKPOINT.md](UI_UX_SESSION_CHECKPOINT.md). Preserve the accepted design; continue integration rather than reopening layout selection.
-2. Run a cross-role acceptance pass using the updated phone app: clinician registration/treatment/observations/appointment, patient care details/check/note/support, caregiver assigned access/acknowledgement, then confirm the acknowledgement and reconnect behavior on Android. Use isolated QA records for scripted mutations.
+2. Read the follow-up [cross-role acceptance report](cross-role-acceptance.md). Address patient appointment discovery/view without changing accepted styling. Use isolated QA records for scripted mutations.
 3. Keep broader accessibility/large-text, English/Tamil, relaunch/re-authentication and role/isolation coverage explicit. Owner acceptance of the UI refinements does not imply every scenario has been retested.
 4. Integrate actual firmware checks/commands and optional logs when hardware is available. Do not present fixture results as physical-board or model evidence.
 5. Docker image build/run and Azure deployment remain unverified/not performed. Revisit them after integration acceptance if needed.
