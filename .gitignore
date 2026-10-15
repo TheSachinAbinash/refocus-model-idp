@@ -41,6 +41,12 @@ recordings/
 uploads/
 *.log
 
+# ML source/notebooks are versioned; data and generated run artifacts are local.
+ml/data/
+ml/runs/
+ml/artifacts/
+ml/**/.ipynb_checkpoints/
+
 # Editor and operating-system files
 .idea/
 .DS_Store

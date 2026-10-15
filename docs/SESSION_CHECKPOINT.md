@@ -2,9 +2,21 @@
 
 This is the main handoff for resuming the project in the original project chat. The UI/UX implementation is accepted. The owner authorized updating documentation and committing/pushing the current source milestone to `origin/main` before ending this session. The commit containing this checkpoint records that milestone; use Git history for its final commit identity. No production deployment or scheduled continuation was requested.
 
+## ML preparation follow-up — application testing paused
+
+At the owner's request, **635cc00 was pushed to origin/main**, then application testing was paused. The owner will upload/run the Colab notebooks personally. The owner subsequently requested committing and pushing both ML notebooks, preparation source, safeguards and handoff documentation. The commit containing this ML follow-up records that checkpoint; use Git history for its final identity and inspect the checkout before continuing.
+
+Start with [ml/README.md](../ml/README.md) and [ml/VALIDATION.md](../ml/VALIDATION.md). The self-contained person-presence notebook includes bounded COCO2017 annotation-derived data, grouped image-ID splits/deduplication, MobileNetV1 alpha 0.25/96px RGB training, INT8 export, metadata and train-only numerical inputs. Defaults: 6,000/1,000/1,000 train/validation/test; test evaluation stays off pending validation review. Eight safeguard tests passed. Real annotation checksum and 32-image preparation passed separately; synthetic training/conversion/inference/ZIP packaging passed. **No real-data model-quality or physical-board result exists yet.** Colab itself has not been executed. Raw data, local ML environment and synthetic artifacts are ignored.
+
+The independent [speech Colab notebook](../ml/notebooks/02_speech_presence_colab.ipynb) is also implemented and defaults to a cheap **synthetic smoke**; set `SYNTHETIC_SMOKE=False` for real Speech Commands/OpenSLR65/ESC-50 training. Tamil speaker IDs were verified against the original paper and official indices (4,291 utterances/50 groups). The real local English speaker audit passed; two ESC source groups cross validation/test folds, so their five clips are quarantined rather than reassigned. Default real speech counts are 1,000 English+1,000 Tamil+2,000 negatives train,200+200+400 each validation/test before filtering. Crop labels are weak and source/language confounds remain.
+
+**End-of-day handoff:** 18 ML safeguards and the synthetic speech DSP/training/INT8/inference/ZIP path passed. Four real source WAVs passed preprocessing only; no real-language model was trained/evaluated. Full corpus download/preparation and actual Colab execution remain to run. Speech exports include classifier C/TFLite data, a 49×40 log-mel contract, binary/C Hann/mel coefficients, normalization and train-only PCM→feature→INT8/output fixtures. Both notebooks and this checkpoint belong to the owner-requested ML source commit after **635cc00**. Raw datasets, generated models/evidence, credentials and local environments remain ignored. The owner asked to stop for today after the commit/push; no scheduled continuation or cloud training was started.
+
+The exact existing ESP32-CAM/controller/mic profile remains deferred by the owner. Do not assume hardware capacity, an ESP32-S3 or raw-audio capture. Firmware/model integration, camera/DSP parity, actual memory/timings and real-device log uploads remain outstanding. Keep fixture/software, dataset-model and physical-board evidence separate.
+
 ## Patient appointments follow-up — version 4
 
-The owner authorized implementing patient appointments. Validation checkpoint `98582b6` was pushed to `origin/main` first. The appointment implementation and handset acceptance are recorded in the commit containing this checkpoint, at the owner's request. This appointment commit has not been pushed. See [patient-appointments.md](patient-appointments.md).
+The owner authorized implementing patient appointments. Validation checkpoint `98582b6` was pushed to `origin/main` first. Appointment implementation and handset acceptance were committed as **635cc00**, subsequently pushed to `origin/main` at the owner's request. See [patient-appointments.md](patient-appointments.md).
 
 Android now includes Profile → Care team & care records → Appointments, with upcoming/recent periods, status, clinician, session details, English/Tamil labels and local times. The patient-scoped list API enforces own-patient reads; staff calendar access and all write permissions remain unchanged. Refresh replaces old results after rescheduling/cancellation. Accepted version 3 styling, icon, keyboard behavior, cream dock and heatmap are preserved. Clinician-observation visibility remains undecided.
 
@@ -48,8 +60,8 @@ Source, assets, contracts, scripts and documentation belong in Git. APKs, genera
 ## Next session
 
 1. Read this checkpoint and [UI_UX_SESSION_CHECKPOINT.md](UI_UX_SESSION_CHECKPOINT.md). Preserve the accepted design; continue integration rather than reopening layout selection.
-2. Read [patient-appointments.md](patient-appointments.md) and the historical [cross-role acceptance report](cross-role-acceptance.md). Version 4 appointment handset checks passed. Prioritize broader accessibility/localization and native session expiry, then real firmware/model/log integration when hardware is available. Use isolated QA records for scripted mutations.
-3. Keep broader accessibility/large-text, English/Tamil, relaunch/re-authentication and role/isolation coverage explicit. Owner acceptance of the UI refinements does not imply every scenario has been retested.
+2. Application testing is paused. Read [the ML guide](../ml/README.md) and [verification record](../ml/VALIDATION.md). Both person/speech notebooks are ready for owner-run Colab smoke/baselines. Review their validation evidence, retain the locked-test policy and reserve time for physical integration. No ML process should be treated as a trained real-data candidate from this preparation session.
+3. When the owner resumes application testing, read [patient-appointments.md](patient-appointments.md) and [cross-role-acceptance.md](cross-role-acceptance.md). Broader accessibility/large-text, localization and native session expiry remain separate gates. Use isolated QA records for scripted mutations; preserve existing demo data.
 4. Integrate actual firmware checks/commands and optional logs when hardware is available. Do not present fixture results as physical-board or model evidence.
 5. Docker image build/run and Azure deployment remain unverified/not performed. Revisit them after integration acceptance if needed.
 

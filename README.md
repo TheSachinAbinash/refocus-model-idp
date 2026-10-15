@@ -12,10 +12,12 @@ The service and clients can be exercised with labelled fixtures while hardware w
 
 ## Responsibilities
 
+Application testing is paused while model preparation proceeds. The project owner will upload/run the [person-presence](ml/notebooks/01_person_presence_colab.ipynb) and [English/Tamil speech-presence](ml/notebooks/02_speech_presence_colab.ipynb) Colab notebooks; [ML instructions](ml/README.md) describe settings, annotated datasets and remaining gates. Training/export candidates must pass physical-board verification before being treated as deployed models.
+
 | Workstream  | Owner             | Deliverables                                                                                                                                     |
 | ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Application | Project owner     | Backend, shared web/Android foundation, clinician/caregiver dashboards, patient Android app, deployment and application tests                    |
-| Hardware    | Hardware teammate | Component identification, wiring, Arduino C++ firmware, embedded model training/deployment, local feedback, device communication and bench tests |
+| Application/ML preparation | Project owner | Backend, shared web/Android foundation, dashboards, Android app, deployment/tests and Colab dataset/training preparation |
+| Hardware | Hardware teammate | Component identification, wiring, Arduino C++ firmware, capture/DSP parity, embedded model deployment, local feedback, communication and bench tests |
 
 The hardware teammate has received a separate implementation handoff. The device API below is the proposed v1 integration baseline from that handoff. Freeze its request/response schemas together before connecting firmware and application code.
 

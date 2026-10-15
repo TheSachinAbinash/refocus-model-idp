@@ -1,0 +1,5 @@
+# ML-only environment; do not install into services/api's environment.
+tensorflow==2.20.0
+keras==3.15.1
+pillow==11.3.0
+scipy==1.16.2
