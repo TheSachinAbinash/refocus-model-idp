@@ -33,6 +33,8 @@ Local browser proof: `.local/previews/workflow-acceptance/caregiver-ack.png` and
 
 ## Functional gaps and remaining gates
 
+These findings apply to accepted version 3. The subsequent version 4 appointment implementation and its separate validation are recorded in [patient-appointments.md](patient-appointments.md).
+
 - **Patient appointment discovery is missing:** version 3 has no appointment list/screen. The API permits a patient to read an assigned appointment by known record ID, but `/api/v1/appointments` is staff-only. Clinician-to-patient appointment delivery cannot be accepted end to end until patient discovery and a patient-facing view are implemented.
 - **Android has no clinician-observation view.** Those records are visible to assigned staff in the web UI; the API permits patient reads. Decide whether patients should see them before adding a screen. Treatment/care-team/contact visibility already works.
 - Full large-text/TalkBack, detailed English/Tamil content, expired-session native behavior and all calendar editing scenarios are not established by this pass. Preserve earlier targeted UI acceptance as its own evidence.
@@ -51,4 +53,4 @@ The QA simulator used only `fixture-001` credentials and the `speech_only` scena
 4. Read QA credentials locally without printing them; use QA staff in web and QA patient in Android. Keep synthetic text and change reasons explicit.
 5. Use the integration suite for automated mutations. Compare demo snapshots read-only after testing. Do not upload credentials, SQLite files or APKs to Git.
 
-No application code, accepted UI assets or APK was changed during this acceptance pass. Validation additions are recorded in the commit containing this report, at the owner's request before the next task. No push was performed for this follow-up.
+No application code, accepted UI assets or APK was changed during this acceptance pass. Validation additions are recorded in the commit containing this report, at the owner's request before the next task. Checkpoint `98582b6` was subsequently pushed before version 4 appointment implementation.

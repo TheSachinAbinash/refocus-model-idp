@@ -95,6 +95,8 @@ Tests use isolated SQLite databases and cover patient isolation, credential scop
 
 Care management adds patient registration, versioned details/contacts, treatment/medications, clinician observations, own profile/preferences and caregiver assignment to an existing staff account. Scheduling adds assigned-patient appointment reads and clinician-owned versioned appointment writes with timezone/overlap validation. Notification reads and bulk per-user read/importance updates are scoped through current assignments. See generated OpenAPI for route schemas and [UI_UX_SESSION_CHECKPOINT.md](UI_UX_SESSION_CHECKPOINT.md) for the connected UI. The optional system-log extension is documented in [device-logs.md](device-logs.md).
 
+Patient appointment discovery uses `GET /api/v1/patients/{patient_id}/appointments` with timezone-aware range bounds and keyset pagination. It is restricted to that patient; staff keep using `/api/v1/appointments`. No write permissions changed. See [patient-appointments.md](patient-appointments.md).
+
 Patient notes/support, caregiver acknowledgements, clinician summaries/CSV, server-side filters and remote-check command lifecycle are implemented. The SQLite schema upgrade adds tables without replacing existing records or credentials. See [hardware-api-update.md](hardware-api-update.md) for command semantics and [evaluation.md](evaluation.md) for an end-to-end workflow rehearsal.
 
 Run `.\.venv\Scripts\python.exe -u -m refocus_api.simulate_device --watch --scenario speech_only` to keep a fixture heartbeat alive and complete patient-requested checks. The simulator persists pending command/result identities in ignored `.local/fixture-device-state.json`; it refuses hardware credentials and makes no inference or hardware-performance claim.

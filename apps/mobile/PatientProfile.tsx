@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Switch, TextInput, View } from 'react-native';
 import {
   ArrowLeft,
+  CalendarDays,
   ChevronRight,
   FileText,
   Heart,
@@ -22,6 +23,7 @@ import {
 import { errorKey, useSession } from '@refocus/shared/react';
 import { newRequestId } from '@refocus/shared/workflows';
 import { useNativeResource } from './data';
+import { PatientAppointments } from './PatientAppointments';
 import { Button, LanguagePicker, Message, palette, s, UiText, useMobileCopy } from './ui';
 
 export type Appearance = { reduce_motion: boolean; reduce_transparency: boolean };
@@ -204,13 +206,21 @@ export function PatientProfile({
   const team = useNativeResource(() => api.careTeam(patientId), `${patientId}:team`);
   const treatment = useNativeResource(() => api.treatment(patientId), `${patientId}:treatment`);
   const [section, setSection] = useState<
-    'main' | 'personal' | 'careTeam' | 'contacts' | 'appearance' | 'privacy' | 'device' | 'logs'
+    | 'main'
+    | 'personal'
+    | 'careTeam'
+    | 'appointments'
+    | 'contacts'
+    | 'appearance'
+    | 'privacy'
+    | 'device'
+    | 'logs'
   >('main');
   useEffect(() => {
     if (!backAction) return;
     backAction.current = () => {
       if (section === 'main') return false;
-      setSection('main');
+      setSection(section === 'appointments' ? 'careTeam' : 'main');
       return true;
     };
     return () => {
@@ -312,7 +322,11 @@ export function PatientProfile({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={m('back')}
-          onPress={() => (section === 'main' ? onBack() : setSection('main'))}
+          onPress={() =>
+            section === 'main'
+              ? onBack()
+              : setSection(section === 'appointments' ? 'careTeam' : 'main')
+          }
           style={{ padding: 10 }}
         >
           <ArrowLeft color={palette.forest} size={23} />
@@ -587,6 +601,13 @@ export function PatientProfile({
       {section === 'careTeam' && (
         <>
           <View style={s.card}>
+            <Row
+              label={m('appointments')}
+              icon={<CalendarDays size={20} color={palette.forest} />}
+              press={() => setSection('appointments')}
+            />
+          </View>
+          <View style={s.card}>
             {team.error && <Message>{t(team.error)}</Message>}
             {team.value?.items.map((member) => (
               <View style={s.divider} key={member.id}>
@@ -629,6 +650,7 @@ export function PatientProfile({
           </View>
         </>
       )}
+      {section === 'appointments' && <PatientAppointments key={patientId} patientId={patientId} />}
       {section === 'contacts' && (
         <View style={s.card}>
           {details.error && <Message>{t(details.error)}</Message>}

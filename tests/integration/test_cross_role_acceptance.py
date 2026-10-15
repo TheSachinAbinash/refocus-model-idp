@@ -85,7 +85,8 @@ def test_registered_patient_care_schedule_support_and_revoked_caregiver(system):
         assert client.post(appointment_route, headers=actor, json=change(appointment_data, 'denied')).status_code == 403
     query = {'from_utc': observed_at, 'to_utc': datetime.fromtimestamp(start + 86400, timezone.utc).isoformat()}
     assert client.get('/api/v1/appointments', headers=caregiver, params=query).json()['items'] == [appointment.json()]
-    # Version 3 has no patient appointment discovery screen/list; keep this boundary explicit.
+    assert client.get(root + '/appointments', headers=patient, params=query).json()['items'] == [appointment.json()]
+    # The staff calendar remains separate from the patient-scoped list.
     assert client.get('/api/v1/appointments', headers=patient, params=query).status_code == 403
     profile = client.get('/api/v1/profile', headers=patient).json()
     preferences = change({**profile['data'], 'language': 'ta', 'timezone': 'Asia/Kolkata'}, 'preferences', profile['version'])

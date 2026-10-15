@@ -9,7 +9,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "org.refocus.research",
-      "versionCode": 3,
+      "versionCode": 4,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-foreground.png",

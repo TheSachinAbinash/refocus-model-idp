@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from conftest import login_headers, device_headers
 from test_care_management import change
@@ -99,3 +99,65 @@ def test_appointment_notifications_reminders_and_changed_assignment_scope(system
         con.execute("DELETE FROM assignments WHERE user_id='caregiver-a'")
     assert not client.get('/api/v1/notifications', headers=caregiver).json()['items']
     assert client.post('/api/v1/notifications/state', headers=caregiver, json={'ids': [messages[0]['id']], 'read': True}).status_code == 404
+
+
+def test_patient_appointment_discovery_latest_versions_and_isolation(system):
+    client = system['client']
+    clinician = login_headers(client, 'clinician-a')
+    patient = login_headers(client)
+    other = login_headers(client, 'patient-b')
+    root = '/api/v1/patients/patient-a/appointments'
+    query = {'from_utc': datetime.fromtimestamp(system['now'][0], timezone.utc).isoformat(),
+             'to_utc': datetime.fromtimestamp(system['now'][0] + 86400, timezone.utc).isoformat(), 'limit': 1}
+    assert client.get(root, params=query, headers=patient).json() == {'items': [], 'next_after_id': None}
+    for name, offset in [('later', 7200), ('earlier', 3600)]:
+        assert client.post(root + '/' + name, headers=clinician, json=change(event(system, offset))).status_code == 200
+    page = client.get(root, params=query, headers=patient).json()
+    assert page['items'][0]['record_id'] == 'later' and page['next_after_id']
+    second = client.get(root, params={**query, 'after_id': page['next_after_id']}, headers=patient).json()
+    assert [item['record_id'] for item in second['items']] == ['earlier'] and second['next_after_id'] is None
+    # Rescheduling replaces the old slot. Cancellation is still discoverable with its latest details.
+    revised = {**event(system, 10800), 'title': 'Moved appointment', 'notes': 'Patient-facing updated details'}
+    assert client.post(root + '/earlier', headers=clinician, json=change(revised, 'move', 1)).status_code == 200
+    old_slot = {**query, 'to_utc': datetime.fromtimestamp(system['now'][0] + 5400, timezone.utc).isoformat()}
+    assert not client.get(root, params=old_slot, headers=patient).json()['items']
+    cancelled = {**revised, 'status': 'cancelled'}
+    assert client.post(root + '/earlier', headers=clinician, json=change(cancelled, 'cancel', 2)).status_code == 200
+    listed = client.get(root, params={**query, 'limit': 100}, headers=patient).json()['items']
+    changed = next(item for item in listed if item['record_id'] == 'earlier')
+    assert len(listed) == 2 and changed['version'] == 3
+    assert changed['data'] == client.get(root + '/earlier', headers=patient).json()['data']
+    assert changed['data']['status'] == 'cancelled' and changed['clinician_name'] == 'Test clinician-a'
+    assert client.get(root, params=query, headers=other).status_code == 404
+    assert client.get(root, params=query).status_code == 401
+    assert client.get(root, params=query, headers=device_headers()).status_code == 401
+    for actor in ('clinician-a', 'caregiver-a'):
+        assert client.get(root, params=query, headers=login_headers(client, actor)).status_code == 403
+    # The new patient route does not expand the staff calendar or grant writes.
+    assert client.get('/api/v1/appointments', params=query, headers=patient).status_code == 403
+    assert client.post(root + '/earlier', headers=patient, json=change(cancelled, 'forbidden', 3)).status_code == 403
+    with system['database'].connect() as con:
+        con.execute("INSERT INTO assignments VALUES ('clinician-a','patient-b')")
+    other_root = root.replace('patient-a', 'patient-b')
+    assert client.post(other_root + '/own', headers=clinician, json=change(event(system, 18000))).status_code == 200
+    own = client.get(other_root, params=query, headers=other).json()['items']
+    assert [item['record_id'] for item in own] == ['own'] and own[0]['patient_id'] == 'patient-b'
+    assert client.get(other_root, params=query, headers=patient).status_code == 404
+
+
+def test_patient_appointment_range_boundaries_and_invalid_queries(system):
+    client = system['client']
+    clinician = login_headers(client, 'clinician-a')
+    patient = login_headers(client)
+    root = '/api/v1/patients/patient-a/appointments'
+    assert client.post(root + '/boundary', headers=clinician, json=change(event(system))).status_code == 200
+    stamp = lambda offset: datetime.fromtimestamp(system['now'][0] + offset, timezone.utc).isoformat()
+    query = {'from_utc': stamp(0), 'to_utc': stamp(86400)}
+    assert not client.get(root, params={**query, 'to_utc': stamp(3600)}, headers=patient).json()['items']
+    assert not client.get(root, params={**query, 'from_utc': stamp(5400)}, headers=patient).json()['items']
+    offset_query = {'from_utc': datetime.fromtimestamp(system['now'][0], timezone.utc).astimezone(
+        timezone(timedelta(hours=5, minutes=30))).isoformat(), 'to_utc': stamp(86400)}
+    assert len(client.get(root, params=offset_query, headers=patient).json()['items']) == 1
+    for bad in [{'from_utc': '2026-10-15T00:00:00'}, {'to_utc': stamp(0)}, {'to_utc': stamp(368 * 86400)},
+                {'limit': 0}, {'limit': 201}, {'after_id': -1}]:
+        assert client.get(root, params={**query, **bad}, headers=patient).status_code == 422

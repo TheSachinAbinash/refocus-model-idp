@@ -19,7 +19,8 @@ import {
   clinicalPageSchema,
   profileRecordSchema,
   versionsPageSchema,
-  careTeamSchema, deviceLogsSchema,
+  careTeamSchema,
+  deviceLogsSchema,
   caregiverRecordSchema,
   type CaregiverData,
   appointmentRecordSchema,
@@ -122,8 +123,15 @@ export class ApiClient {
   registerPatient(body: PatientRegistration) {
     return this.request('/patients', patientSchema, body);
   }
-  careTeam(patientId: string) { return this.request(`/patients/${encodeURIComponent(patientId)}/care-team`, careTeamSchema); }
-  deviceLogs(patientId: string, deviceId: string, before?: number) { return this.request(`/patients/${encodeURIComponent(patientId)}/devices/${encodeURIComponent(deviceId)}/logs${before ? `?before_id=${before}` : ''}`, deviceLogsSchema); }
+  careTeam(patientId: string) {
+    return this.request(`/patients/${encodeURIComponent(patientId)}/care-team`, careTeamSchema);
+  }
+  deviceLogs(patientId: string, deviceId: string, before?: number) {
+    return this.request(
+      `/patients/${encodeURIComponent(patientId)}/devices/${encodeURIComponent(deviceId)}/logs${before ? `?before_id=${before}` : ''}`,
+      deviceLogsSchema,
+    );
+  }
   caregiverAssignment(patientId: string) {
     return this.request(
       `/patients/${encodeURIComponent(patientId)}/caregiver`,
@@ -147,6 +155,14 @@ export class ApiClient {
     return this.request(
       `/patients/${encodeURIComponent(patientId)}/appointments/${encodeURIComponent(recordId)}`,
       appointmentRecordSchema,
+    );
+  }
+  patientAppointments(patientId: string, from: string, through: string, after?: number) {
+    const query = new URLSearchParams({ from_utc: from, to_utc: through });
+    if (after !== undefined) query.set('after_id', String(after));
+    return this.request(
+      `/patients/${encodeURIComponent(patientId)}/appointments?${query}`,
+      appointmentsPageSchema,
     );
   }
   saveAppointment(patientId: string, recordId: string, body: CareChange<AppointmentData>) {

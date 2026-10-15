@@ -18,7 +18,15 @@ Kotlin incremental caching is disabled for this build because its source paths c
 
 ## Manual installation for the current demonstration
 
-### Current mobile refinements — version code 3
+### Patient appointments — version code 4
+
+Version 4 adds Profile → Care team & care records → Appointments, with upcoming/recent lists and English/Tamil session information. It preserves the accepted version 3 icon, keyboard fix, cream dock and monthly heatmap. Native assembly and APK inspection passed. On Galaxy S23 Ultra / Android 16 the owner confirmed installation, navigation, upcoming/recent records, initial local time/status/clinician/details, then refresh to a revised 11:00–11:30 time and changed details with no old-slot duplicate. The owner subsequently confirmed cancellation at the revised time, Tamil readability, both Back actions, stale-data/connection messaging with the list retained offline, recovery after Wi-Fi restoration and patient B’s independent empty lists, then signed back into QA patient A. These are appointment-workflow passes; full TalkBack/large-text and expired-session acceptance remain separate. The accepted version 3 APK is preserved at ignored `.local/artifacts/refocus-demo-v3.apk`.
+
+The new APK is **38,845,510 bytes**, SHA-256 `65d2518481ac50bfc815c5e5e126df5155a18b4b2ee784770b23f1855847a98f`. Version code 4, package/label, SDK 24/36, ARM64/ARMv7 libraries, bundled JavaScript, six fonts/three licenses, approved artwork, local HTTP flag, release debug flag and signature v2 passed inspection. Its signing certificate matches version 3, allowing an in-place update. `.local/artifacts/refocus-v4.apk` is copied to ignored `apps/web/dist/refocus-v4.apk`; the phone-facing [QA download](http://192.168.1.15:8001/refocus-v4.apk) returned HTTP 200 with the exact matching length and hash. No Metro server or new SDK installation is needed.
+
+Use the isolated QA server on `http://192.168.1.15:8001` with the current QA credentials, not the demo accounts. Check scheduled and recent appointments, refresh after clinician rescheduling/cancellation, local-time display, Tamil wrapping, Back navigation, offline/reconnect behavior and patient isolation. See [patient-appointments.md](patient-appointments.md).
+
+### Accepted mobile refinements — version code 3
 
 Mobile feedback refinements are included in **version code 3**: login inputs now use Android keyboard avoidance and focused-field scrolling; the floating dock has a consistent opaque cream surface; History shows a complete selected calendar month with blank zero-count tiles and previous/next month controls. The owner explicitly approved the softer green/sage/cream launcher-icon preview before inclusion. The export bug responsible for black-filled interiors is corrected.
 

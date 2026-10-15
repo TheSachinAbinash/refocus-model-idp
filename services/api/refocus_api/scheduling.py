@@ -154,6 +154,25 @@ def register_scheduling(app, database, current_user, require_patient, clock):
                 (user['id'], patient_id, patient_id, after_id, to_utc.isoformat(), from_utc.isoformat(), limit + 1)).fetchall()
             return {'items': [appointment_response(con, row) for row in rows[:limit]], 'next_after_id': rows[limit - 1]['id'] if len(rows) > limit else None}
 
+    @app.get('/api/v1/patients/{patient_id}/appointments')
+    def patient_appointments(patient_id: str, from_utc: datetime, to_utc: datetime,
+                             limit: int = Query(100, ge=1, le=200), after_id: int = Query(0, ge=0), user=Depends(current_user)):
+        require_patient(user, patient_id)
+        if user['role'] != 'patient':
+            raise HTTPException(403, 'Use the staff calendar for assigned patient appointments')
+        if from_utc.utcoffset() is None or to_utc.utcoffset() is None or not 0 < (to_utc - from_utc).total_seconds() <= 367 * 86400:
+            raise HTTPException(422, 'Choose a timezone-aware range of at most a year')
+        with database.connect() as con:
+            # The subject comes from the authorized path, never from a caller-supplied staff filter.
+            # Include cancelled sessions so refresh can communicate the latest saved status.
+            rows = con.execute('''SELECT v.* FROM care_versions v
+                WHERE v.subject_id=? AND v.kind='appointment' AND v.id>?
+                AND v.version=(SELECT MAX(x.version) FROM care_versions x WHERE x.subject_id=v.subject_id AND x.kind=v.kind AND x.record_id=v.record_id)
+                AND julianday(json_extract(v.data_json,'$.start_at'))<julianday(?)
+                AND julianday(json_extract(v.data_json,'$.end_at'))>julianday(?) ORDER BY v.id LIMIT ?''',
+                (patient_id, after_id, to_utc.isoformat(), from_utc.isoformat(), limit + 1)).fetchall()
+            return {'items': [appointment_response(con, row) for row in rows[:limit]], 'next_after_id': rows[limit - 1]['id'] if len(rows) > limit else None}
+
     @app.get('/api/v1/notifications')
     def notifications(state: Literal['all', 'unread', 'important'] = 'all', source: Literal['all', 'support', 'appointment', 'care_update'] = 'all',
                       query: str = Query('', max_length=160), cursor: str | None = Query(None, max_length=2048), limit: int = Query(40, ge=1, le=100), user=Depends(current_user)):

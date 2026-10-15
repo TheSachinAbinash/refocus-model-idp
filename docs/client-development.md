@@ -79,6 +79,8 @@ The web now connects persisted patient registration, contact/details editing, ca
 
 Android uses native Form Sheet/Guided Home, local fonts/artwork, an SVG status ring with reduced-motion support, an opaque cream floating dock, monthly history heatmap, notes/support and grouped Profile/Logs. Login inputs use keyboard avoidance and measured focus scrolling. The owner accepted version 3's UI refinements and softer launcher icon; complete workflow/accessibility acceptance remains separate. Dependencies match SDK 55 bundled versions and font OFL licenses ship in the APK. Optional firmware logs are documented in [device-logs.md](device-logs.md).
 
+Version 4 adds read-only patient appointments under Profile → Care team & care records, with upcoming/recent periods, current status/details, local times and English/Tamil labels. Its patient-scoped API is separate from the staff calendar; see [patient-appointments.md](patient-appointments.md) for contracts and verification.
+
 Run `scripts/run-care-ui-qa.ps1` for isolated browser mutation acceptance. It starts its own API on 8001 and creates a new ignored QA database; keep the Vite frontend on 5173 available. Do not point this script at the live demo database.
 
 Patients create notes/support from Android with optional check links. Submissions keep the same request ID on an unconfirmed-delivery retry; the backend rejects conflicting reuse. Only assigned caregivers acknowledge requests, and Android displays the saved acknowledgement. Clinicians have a patient-local report view with server-side date/person/speech/source filters, actual counts and CSV export (maximum 5,000 filtered checks).
