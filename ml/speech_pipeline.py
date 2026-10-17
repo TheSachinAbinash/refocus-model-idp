@@ -1,4 +1,4 @@
-"""Standalone English/Tamil weakly supervised speech-presence baseline.
+"""Standalone weakly supervised speech baseline; English first, Tamil optional.
 
 Embedded verbatim in the Colab notebook. No patient/application data is used.
 The TFLite classifier consumes log-mel features; firmware must implement DSP.
@@ -22,9 +22,10 @@ import zipfile
 
 
 DEFAULT_SPEECH_CONFIG = {
-    "run_name": "speech-en-ta-baseline-01", "seed": 20261015,
+    "run_name": "speech-en-baseline-01", "seed": 20261015,
+    "languages": ["English"],
     "positive_recordings_per_language": {"train": 1000, "validation": 200, "test": 200},
-    "negative_windows": {"train": 2000, "validation": 400, "test": 400},
+    "negative_windows": {"train": 1000, "validation": 200, "test": 200},
     "sample_rate_hz": 16000, "window_samples": 16000,
     "frame_length": 480, "frame_step": 320, "fft_length": 512,
     "mel_bins": 40, "lower_edge_hz": 80.0, "upper_edge_hz": 7600.0,
@@ -64,7 +65,16 @@ def speech_rank(seed, key):
     return hashlib.sha256(f"{seed}:{key}".encode()).hexdigest()
 
 
+def speech_languages(config):
+    # Old saved runs have no language key and retain their original bilingual scope.
+    languages = config.get("languages", ["English", "Tamil"])
+    if languages not in (["English"], ["English", "Tamil"]):
+        raise ValueError("Supported language selections are ['English'] or ['English', 'Tamil'].")
+    return tuple(languages)
+
+
 def validate_speech_config(config):
+    speech_languages(config)
     if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", config["run_name"]):
         raise ValueError("Use a safe lowercase run_name.")
     if (config["sample_rate_hz"], config["window_samples"], config["frame_length"],
@@ -95,8 +105,11 @@ def safe_archive_name(name):
 def speech_download(url, destination, expected_sha=None):
     destination = Path(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists() and (expected_sha is None or speech_sha(destination) == expected_sha):
-        return destination
+    if destination.exists():
+        print(f"Checking cached download: {destination.name}", flush=True)
+        if expected_sha is None or speech_sha(destination) == expected_sha:
+            return destination
+    print(f"Downloading {destination.name}", flush=True)
     partial = destination.with_suffix(destination.suffix + ".part")
     for attempt in range(3):
         try:
@@ -125,7 +138,9 @@ def unpack_speech_archive(archive, destination):
     marker = destination / (".archive-" + Path(archive).name + ".sha256")
     digest = speech_sha(archive)
     if marker.exists() and marker.read_text() == digest:
+        print(f"Using cached extraction: {Path(archive).name}", flush=True)
         return
+    print(f"Extracting {Path(archive).name} (many source files; this is CPU/disk work)", flush=True)
     total = 0
     def copy_member(name, size, stream):
         nonlocal total
@@ -173,7 +188,7 @@ def locate_unique(root, suffix):
     return matches[0]
 
 
-def ensure_speech_sources(data_root, local_sources=None):
+def ensure_speech_sources(data_root, local_sources=None, languages=("English", "Tamil")):
     """Download public corpora or use explicitly supplied original local roots."""
     data_root = Path(data_root)
     data_root.mkdir(parents=True, exist_ok=True)
@@ -183,12 +198,14 @@ def ensure_speech_sources(data_root, local_sources=None):
         raise ValueError(f"Unknown local source names: {unknown}")
     archive_names = {"english": ["speech_commands_v0.02.tar.gz"], "tamil": ["ta_in_female.zip", "ta_in_male.zip"],
                      "environment": ["esc50-pinned.zip"]}
-    uncached = [source for source, names in archive_names.items() if source not in local_sources
+    active_sources = ("english", "tamil", "environment") if "Tamil" in languages else ("english", "environment")
+    uncached = [source for source, names in archive_names.items() if source in active_sources and source not in local_sources
                 and not all((data_root / source / (".archive-" + name + ".sha256")).exists() for name in names)]
     if uncached and shutil.disk_usage(data_root).free < 14 * 1024**3:
         raise RuntimeError("Allow at least 14 GiB free for archive download/extraction, or supply existing local/Drive roots.")
     roots, ledger = {}, {}
-    for source in ("english", "tamil", "environment"):
+    for source in active_sources:
+        print(f"Preparing source: {source}", flush=True)
         if source in local_sources:
             roots[source] = Path(local_sources[source])
             if not roots[source].is_dir():
@@ -325,10 +342,14 @@ def audit_groups(rows):
 
 
 def select_speech_sources(english, tamil, environment, config):
-    audit_groups(english + tamil + environment)
+    languages = speech_languages(config)
+    active_tamil = tamil if "Tamil" in languages else []
+    audit_groups(english + active_tamil + environment)
     selected = {split: [] for split in SPLITS}
     for split in SPLITS:
         for rows, language in ((english, "English"), (tamil, "Tamil")):
+            if language not in languages:
+                continue
             pool = sorted((r for r in rows if r["split"] == split), key=lambda r: speech_rank(config["seed"], r["source_id"]))
             count = config["positive_recordings_per_language"][split]
             if len(pool) < count:
@@ -375,7 +396,7 @@ def positive_window(values):
     return values[start:start + 16000], start
 
 
-def audit_speech_duplicates(partitions):
+def audit_speech_duplicates(partitions, languages=("English", "Tamil")):
     """Remove later exact duplicates without moving their group into a new split."""
     seen_original, seen_window = {}, {}
     clean, removed = {s: [] for s in SPLITS}, []
@@ -391,8 +412,8 @@ def audit_speech_duplicates(partitions):
             clean[split].append(row)
             seen_original[row["source_sha256"]] = row
             seen_window[row["pcm_sha256"]] = row
-        if {r["language"] for r in clean[split] if r["label"] == 1} != {"English", "Tamil"} or not any(r["label"] == 0 for r in clean[split]):
-            raise ValueError(f"{split} needs English, Tamil and negatives after duplicate rejection.")
+        if {r["language"] for r in clean[split] if r["label"] == 1} != set(languages) or not any(r["label"] == 0 for r in clean[split]):
+            raise ValueError(f"{split} needs every configured language and negatives after duplicate rejection.")
     audit_groups([r for rows in clean.values() for r in rows])
     return clean, removed
 
@@ -406,13 +427,19 @@ def prepare_speech_data(config, data_root, run_dir, local_sources=None):
     if (run_dir / "config.json").exists() and json.loads((run_dir / "config.json").read_text()) != config:
         raise ValueError("Run settings changed: use a new run_name.")
     speech_json(run_dir / "config.json", config)
-    roots, ledger = ensure_speech_sources(data_root, local_sources)
+    languages = speech_languages(config)
+    print(f"Speech training languages: {', '.join(languages)}", flush=True)
+    if "Tamil" not in languages:
+        print("Tamil deferred: no Tamil download, extraction, indexing or evaluation.", flush=True)
+    roots, ledger = ensure_speech_sources(data_root, local_sources, languages)
+    print("Auditing English speaker partitions", flush=True)
     english = english_index(roots["english"])
-    tamil = tamil_index(roots["tamil"], config["seed"])
+    tamil = tamil_index(roots["tamil"], config["seed"]) if "Tamil" in languages else []
     quarantined_environment = []
     environment = environment_index(roots["environment"], quarantine_log=quarantined_environment)
     selected = select_speech_sources(english, tamil, environment, config)
     speech_json(run_dir / "selected-before-windowing.json", selected)
+    print("Collecting source attribution", flush=True)
     for source, root in roots.items():
         metadata = sorted(set(p for pattern in ("LICENSE*", "README*", "*index*.tsv", "*list.txt", "esc50.csv") for p in root.rglob(pattern) if p.is_file()))
         ledger[source]["metadata"] = [{"path": str(p.relative_to(root)), "sha256": speech_sha(p)} for p in metadata]
@@ -456,15 +483,16 @@ def prepare_speech_data(config, data_root, run_dir, local_sources=None):
             if index % 250 == 0 or index == len(by_path):
                 print(f"{split}: prepared {index}/{len(by_path)} recordings", flush=True)
         selected[split] = complete
-    partitions, removed = audit_speech_duplicates(selected)
+    partitions, removed = audit_speech_duplicates(selected, languages)
     speech_json(run_dir / "manifest.json", partitions)
     audit = {
         "manifest_sha256": speech_sha(run_dir / "manifest.json"), "removed_exact_duplicates": removed,
         "rejected_weak_positives": rejected, "weak_window_labels": True,
         "quarantined_environment_sources": quarantined_environment,
-        "counts": {s: {g: sum((r["language"] if r["label"] else "non_speech") == g for r in rows) for g in ("English", "Tamil", "non_speech")} for s, rows in partitions.items()},
-        "speaker_groups": {s: {language: sorted({r["group_id"] for r in rows if r["language"] == language}) for language in ("English", "Tamil")} for s, rows in partitions.items()},
-        "tamil_speaker_rule_source": "https://aclanthology.org/2020.lrec-1.800/ (section 3, filename speaker ID)",
+        "languages": list(languages), "excluded_languages": ["Tamil"] if "Tamil" not in languages else [],
+        "counts": {s: {g: sum((r["language"] if r["label"] else "non_speech") == g for r in rows) for g in (*languages, "non_speech")} for s, rows in partitions.items()},
+        "speaker_groups": {s: {language: sorted({r["group_id"] for r in rows if r["language"] == language}) for language in languages} for s, rows in partitions.items()},
+        "tamil_speaker_rule_source": "https://aclanthology.org/2020.lrec-1.800/ (section 3, filename speaker ID)" if "Tamil" in languages else None,
         "limits": "Exact source/PCM duplicates audited; near-duplicates, unannotated background voices and language/source confounds remain.",
     }
     speech_json(run_dir / "data-audit.json", audit)
@@ -593,6 +621,124 @@ def train_speech(config, partitions, run_dir):
     return model, normalization
 
 
+def recalibrate_speech_batchnorm(model, train_rows, config, normalization):
+    """Clone a checkpoint and fit only BN population moments on clean TRAIN inputs.
+
+    No gradients, augmentation, dropout or validation/test inputs participate.
+    Layers are calibrated in graph order so later layers observe already corrected
+    upstream inference statistics, independent of batch ordering/EMA momentum.
+    """
+    if not train_rows or any(row["split"] != "train" for row in train_rows):
+        raise ValueError("BatchNorm recalibration requires training-only rows.")
+    import numpy as np
+    import tensorflow as tf
+
+    corrected = tf.keras.models.clone_model(model)
+    corrected.set_weights(model.get_weights())
+    features = np.concatenate([x.numpy() for x, _ in speech_dataset(train_rows, config, normalization)])
+    if not np.isfinite(features).all():
+        raise ValueError("Non-finite training features; refusing BatchNorm recalibration.")
+    trainable_before = [v.numpy().copy() for v in corrected.trainable_weights]
+    layers = []
+    for layer in corrected.layers:
+        if not isinstance(layer, tf.keras.layers.BatchNormalization):
+            continue
+        if layer.axis != -1 or len(layer.input.shape) != 4:
+            raise ValueError("Recovery supports only this classifier's channels-last 2D BatchNorm.")
+        probe = tf.keras.Model(corrected.input, layer.input)
+        total = squared = None
+        count = 0
+        for offset in range(0, len(features), config["batch_size"]):
+            values = probe(features[offset:offset + config["batch_size"]], training=False).numpy().astype(np.float64)
+            if not np.isfinite(values).all():
+                raise ValueError("Non-finite BatchNorm activations.")
+            sums = values.sum(axis=(0, 1, 2))
+            sums2 = (values * values).sum(axis=(0, 1, 2))
+            total = sums if total is None else total + sums
+            squared = sums2 if squared is None else squared + sums2
+            count += int(np.prod(values.shape[:-1]))
+        mean = total / count
+        variance = np.maximum(squared / count - mean * mean, 0)
+        layers.append({"name": layer.name, "population_count_per_channel": count,
+                       "old_variance_mean": float(np.mean(layer.moving_variance.numpy())),
+                       "new_variance_mean": float(variance.mean())})
+        layer.moving_mean.assign(mean)
+        layer.moving_variance.assign(variance)
+    if not layers:
+        raise ValueError("Checkpoint contains no BatchNorm layers.")
+    if any(not np.array_equal(before, after.numpy()) for before, after in zip(trainable_before, corrected.trainable_weights)):
+        raise ValueError("Trainable weights unexpectedly changed during recalibration.")
+    return corrected, {"method": "sequential_clean_train_population_moments", "train_windows": len(train_rows),
+                       "trainable_weights_unchanged": True, "layers": layers}
+
+
+def recover_speech_run(source_run_dir, target_run_dir):
+    """Recover selected/last checkpoints in a new run, selecting on validation loss.
+
+    Existing source files remain untouched. Requires the original PCM cache.
+    Never loads or scores held-out test waveforms; refuses an exposed source test.
+    """
+    source, target = Path(source_run_dir), Path(target_run_dir)
+    if (source / "locked-test-lock.json").exists():
+        raise ValueError("Source test already exposed; do not tune this cohort again.")
+    if target.exists():
+        raise ValueError("Recovery target already exists; choose a fresh run_name.")
+    config = json.loads((source / "config.json").read_text())
+    partitions = json.loads((source / "manifest.json").read_text())
+    normalization = json.loads((source / "normalization.json").read_text())
+    speech_check_run(config, partitions, source)
+    if not partitions["validation"] or any(r["split"] != "validation" for r in partitions["validation"]):
+        raise ValueError("Checkpoint selection requires validation-only rows.")
+    config = dict(config, run_name=target.name, batchnorm_recovery={
+        "method": "sequential_clean_train_population_moments", "source_run_name": config["run_name"],
+        "checkpoint_names": ["selected.keras", "last.keras"], "selection": "validation_cross_entropy"})
+    validate_speech_config(config)
+    paths = [source / name for name in config["batchnorm_recovery"]["checkpoint_names"]]
+    hashes = {p.name: speech_sha(p) for p in paths}
+    import numpy as np
+    import tensorflow as tf
+
+    winner, best_loss = None, math.inf
+    candidates = []
+    for path in paths:
+        original = tf.keras.models.load_model(path, compile=False)
+        corrected, report = recalibrate_speech_batchnorm(original, partitions["train"], config, normalization)
+        total, count = 0.0, 0
+        for x, y in speech_dataset(partitions["validation"], config, normalization):
+            losses = tf.keras.losses.sparse_categorical_crossentropy(y, corrected(x, training=False))
+            total += float(tf.reduce_sum(tf.cast(losses, tf.float64)))
+            count += int(tf.size(losses))
+        loss = total / count
+        if not np.isfinite(loss):
+            raise ValueError("Non-finite recovery validation loss.")
+        report.update(source_checkpoint=path.name, source_sha256=hashes[path.name], validation_loss=loss)
+        candidates.append(report)
+        print(f"Recovered {path.name}: validation loss {loss:.6f}", flush=True)
+        if loss < best_loss:
+            winner, best_loss = corrected, loss
+            selected_name = path.name
+    if any(speech_sha(p) != hashes[p.name] for p in paths):
+        raise ValueError("Source checkpoint changed during recovery.")
+    target.mkdir(parents=True)
+    speech_json(target / "config.json", config)
+    # Preserve original manifest bytes and their audit digest; cached PCM paths stay valid.
+    for name in ("manifest.json", "normalization.json", "data-audit.json", "sources.json",
+                 "selected-before-windowing.json", "environment.json", "pip-freeze.txt"):
+        if (source / name).is_file():
+            shutil.copy2(source / name, target / name)
+    if (source / "history.csv").exists():
+        shutil.copy2(source / "history.csv", target / "source-history.csv")
+    if (source / "source-attribution").exists():
+        shutil.copytree(source / "source-attribution", target / "source-attribution")
+    winner.save(target / "selected.keras")
+    speech_json(target / "batchnorm-recovery.json", {
+        "selected_source_checkpoint": selected_name, "selection": "validation_cross_entropy",
+        "candidates": candidates, "test_evaluated": False, "gradient_training": False,
+        "source_run": str(source), "source_manifest_sha256": speech_sha(source / "manifest.json"),
+        "tensorflow": tf.__version__, "keras": tf.keras.__version__, "python": sys.version})
+    return winner, normalization, config, partitions
+
+
 def speech_metrics(labels, scores, threshold):
     if len(labels) != len(scores) or not labels:
         raise ValueError("Expected nonempty paired labels and scores.")
@@ -613,7 +759,10 @@ def speech_threshold(labels, scores):
     return max([i / 100 for i in range(5, 96)], key=lambda t: (speech_metrics(labels, scores, t)["f1"], -abs(t - .5)))
 
 
-def speech_group_metrics(rows, scores, threshold, low, high):
+def speech_group_metrics(rows, scores, threshold, low, high, languages=None):
+    languages = tuple(languages) if languages is not None else tuple(language for language in ("English", "Tamil") if any(r["language"] == language and r["label"] == 1 for r in rows))
+    if {r["language"] for r in rows if r["label"] == 1} != set(languages):
+        raise ValueError("Evaluation positives do not match configured languages.")
     def summarize(pairs):
         labels, values = [r["label"] for r, _ in pairs], [p for _, p in pairs]
         decided = [(r, p) for r, p in pairs if p <= low or p >= high]
@@ -622,23 +771,27 @@ def speech_group_metrics(rows, scores, threshold, low, high):
                 "decided_only": speech_metrics([r["label"] for r, _ in decided], [p for _, p in decided], high) if decided else None}
     pairs = list(zip(rows, scores))
     report = {"combined": summarize(pairs)}
-    for language in ("English", "Tamil"):
+    for language in languages:
         report[language] = summarize([(r, p) for r, p in pairs if r["label"] == 0 or r["language"] == language])
     negatives = [p for r, p in pairs if r["label"] == 0]
     report["shared_negative_count"] = len(negatives)
+    report["languages_evaluated"] = list(languages)
     report["environmental_false_positive_rate"] = sum(p >= threshold for p in negatives) / len(negatives)
     report["note"] = "Each language uses its positive windows and the same negative pool; these are not independent cohorts. Window labels are weak."
     return report
 
 
-def representative_speech_rows(rows, count, seed):
-    groups = [[r for r in rows if (r["language"] if r["label"] else "non_speech") == name] for name in ("English", "Tamil", "non_speech")]
+def representative_speech_rows(rows, count, seed, languages=None):
+    languages = tuple(languages) if languages is not None else tuple(language for language in ("English", "Tamil") if any(r["language"] == language and r["label"] == 1 for r in rows))
+    if not languages or {r["language"] for r in rows if r["label"] == 1} != set(languages):
+        raise ValueError("Representative positives do not match configured languages.")
+    groups = [[r for r in rows if (r["language"] if r["label"] else "non_speech") == name] for name in (*languages, "non_speech")]
     if any(not group for group in groups) or any(r["split"] != "train" for r in rows):
-        raise ValueError("Representative features require training-only English, Tamil and non-speech.")
+        raise ValueError("Representative features require training-only configured languages and non-speech.")
     selected = []
     for group in groups:
         group.sort(key=lambda r: speech_rank(seed, r["source_id"] + str(r["window_index"])))
-        selected.extend(group[:max(1, count // 3)])
+        selected.extend(group[:max(1, count // len(groups))])
     return selected
 
 
@@ -658,6 +811,7 @@ def export_speech(model, normalization, config, partitions, run_dir, evaluate_te
     import tensorflow as tf
 
     speech_check_run(config, partitions, run_dir)
+    languages = speech_languages(config)
     run_dir = Path(run_dir)
     if json.loads((run_dir / "normalization.json").read_text()) != normalization:
         raise ValueError("Normalization changed after fitting.")
@@ -669,7 +823,7 @@ def export_speech(model, normalization, config, partitions, run_dir, evaluate_te
         pcm = np.fromfile(row["pcm_path"], dtype="<i2").astype(np.float32) / 32768.0
         logmel = raw_logmel(tf.constant(pcm[None]), config).numpy()
         return ((logmel - normalization["mean"]) / normalization["std"])[..., None].astype(np.float32)
-    representative = representative_speech_rows(partitions["train"], config["representative_windows"], config["seed"])
+    representative = representative_speech_rows(partitions["train"], config["representative_windows"], config["seed"], languages)
     speech_json(output_dir / "representative-manifest.json", representative)
     converter = tf.lite.TFLiteConverter.from_saved_model(str(run_dir / "saved_model"))
     converter.optimizations = [tf.lite.Optimize.DEFAULT]
@@ -711,8 +865,9 @@ def export_speech(model, normalization, config, partitions, run_dir, evaluate_te
     low, high = max(0, threshold - config["uncertainty_margin"]), min(1, threshold + config["uncertainty_margin"])
     fl, fh = max(0, float_threshold - config["uncertainty_margin"]), min(1, float_threshold + config["uncertainty_margin"])
     report = {"status": "smoke_only_not_model_quality_evidence" if config["smoke_only"] else "weak_label_dataset_evaluation_only",
-        "locked_test_evaluated": evaluate_test, "validation_int8": speech_group_metrics(validation, vq, threshold, low, high),
-        "validation_float": speech_group_metrics(validation, vf, float_threshold, fl, fh),
+        "languages_evaluated": list(languages), "tamil_evaluated": "Tamil" in languages,
+        "locked_test_evaluated": evaluate_test, "validation_int8": speech_group_metrics(validation, vq, threshold, low, high, languages),
+        "validation_float": speech_group_metrics(validation, vf, float_threshold, fl, fh, languages),
         "validation_float_int8_mean_absolute_score_difference": float(np.mean(np.abs(np.array(vf) - np.array(vq)))),
         "validation_input_saturation_fraction": float(np.mean(vs)),
         "thresholds": {"int8": threshold, "float": float_threshold, "uncertain_low": low, "uncertain_high": high, "selected_on": "validation only"},
@@ -722,8 +877,8 @@ def export_speech(model, normalization, config, partitions, run_dir, evaluate_te
     if evaluate_test:
         test = partitions["test"]
         tfloats, tq, ts = predictions(test)
-        report.update(test_int8=speech_group_metrics(test, tq, threshold, low, high),
-                      test_float=speech_group_metrics(test, tfloats, float_threshold, fl, fh),
+        report.update(test_int8=speech_group_metrics(test, tq, threshold, low, high, languages),
+                      test_float=speech_group_metrics(test, tfloats, float_threshold, fl, fh, languages),
                       test_float_int8_mean_absolute_score_difference=float(np.mean(np.abs(np.array(tfloats) - np.array(tq)))),
                       test_input_saturation_fraction=float(np.mean(ts)))
         prediction_rows["test"] = [{"source_id": r["source_id"], "window_index": r["window_index"], "label": r["label"], "language": r["language"], "float_score": f, "int8_score": q} for r, f, q in zip(test, tfloats, tq)]
@@ -749,6 +904,7 @@ def export_speech(model, normalization, config, partitions, run_dir, evaluate_te
         + f"const float g_speech_feature_std = {normalization['std']:.9e}f;\n", encoding="utf-8")
     contract = {"schema_version": 1, "model_version": config["run_name"], "preprocessing_version": "audio16k-logmel40-480-320-v1",
         "task": "speech_presence_not_transcription", "model_sha256": report["model_sha256"],
+        "training_languages": list(languages), "unassessed_languages": ["Tamil"] if "Tamil" not in languages else [],
         "input": tensor(inp), "output": tensor(out), "label_order": SPEECH_LABELS, "speech_score_index": 1,
         "dsp": {"native_input": "16000 signed little-endian PCM16 mono samples; divide by 32768", "sample_rate_hz": 16000,
                 "frame_length": 480, "frame_step": 320, "frames": 49, "pad_end": False,
@@ -770,7 +926,7 @@ def export_speech(model, normalization, config, partitions, run_dir, evaluate_te
     lines = [", ".join(f"0x{b:02x}" for b in blob[i:i + 16]) + "," for i in range(0, len(blob), 16)]
     (output_dir / "speech_model_data.h").write_text("#pragma once\n// Include in exactly one C++ translation unit.\nalignas(16) const unsigned char g_speech_model[] = {\n" + "\n".join(lines) + f"\n}};\nconst unsigned int g_speech_model_len = {len(blob)};\n")
     # Train-only corpus fixtures plus a digital-silence DSP diagnostic, never test tuning inputs.
-    for i, row in enumerate(representative_speech_rows(partitions["train"], 3, config["seed"])):
+    for i, row in enumerate(representative_speech_rows(partitions["train"], len(languages) + 1, config["seed"], languages)):
         fixture = output_dir / "fixtures" / f"train-{i}"
         fixture.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(row["pcm_path"], fixture / "input-pcm16le.bin")
@@ -818,11 +974,11 @@ def synthetic_speech_data(config, data_root, run_dir):
         raise ValueError("Choose a new run_name for changed smoke settings.")
     speech_json(run_dir / "config.json", config)
     rng = np.random.default_rng(config["seed"])
+    languages = speech_languages(config)
     partitions = {s: [] for s in SPLITS}
     for split in SPLITS:
-        for language, label, count in [("English", 1, config["positive_recordings_per_language"][split]),
-                                      ("Tamil", 1, config["positive_recordings_per_language"][split]),
-                                      (None, 0, config["negative_windows"][split])]:
+        for language, label, count in ([(language, 1, config["positive_recordings_per_language"][split]) for language in languages]
+                                      + [(None, 0, config["negative_windows"][split])]):
             for i in range(count):
                 source = f"synthetic:{split}:{language}:{i}"
                 # Random signals exercise DSP, model and grouping plumbing only.
@@ -836,9 +992,10 @@ def synthetic_speech_data(config, data_root, run_dir):
                 partitions[split].append({"source_id": source, "group_id": source, "source": "SYNTHETIC_NOT_LANGUAGE_DATA",
                     "language": language, "label": label, "split": split, "window_index": 0, "pcm_path": str(path),
                     "source_sha256": digest, "pcm_sha256": digest, "annotation": "synthetic diagnostic label only"})
-    partitions, _ = audit_speech_duplicates(partitions)
+    partitions, _ = audit_speech_duplicates(partitions, languages)
     speech_json(run_dir / "manifest.json", partitions)
     speech_json(run_dir / "data-audit.json", {"synthetic_only": True, "actual_English_or_Tamil_audio": False,
+        "languages": list(languages),
         "note": "Language fields are dummy group labels exercising reports; not real language recordings.",
         "counts": {s: len(rows) for s, rows in partitions.items()}, "manifest_sha256": speech_sha(run_dir / "manifest.json")})
     return partitions

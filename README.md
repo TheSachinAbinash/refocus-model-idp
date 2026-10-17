@@ -6,20 +6,22 @@ The device captures camera and microphone input, performs inference on Arduino-c
 
 ## Project status
 
-As of 15 October 2026, the approved web and Android UI implementation is accepted. The staff-only Quiet Care web workspace includes patient registration, versioned details/contacts, treatment/medications, clinician observations, caregiver assignment, Month/Week/Agenda scheduling, a notification inbox and personal profiles. The patient-only native app uses Form Sheet login and Guided Home, a device status ring, monthly activity history, notes/support and grouped Profile/Logs. English/Tamil clients preserve independent person/speech findings and fixture provenance. The delivery window is two weeks with two contributors.
+As of 17 October 2026, the approved web and Android UI implementation is accepted. The staff-only Quiet Care web workspace includes patient registration, versioned details/contacts, treatment/medications, clinician observations, caregiver assignment, Month/Week/Agenda scheduling, a notification inbox and personal profiles. The patient-only native app uses Form Sheet login and Guided Home, a device status ring, monthly activity history, notes/support and grouped Profile/Logs. English/Tamil clients preserve independent person/speech findings and fixture provenance. The delivery window is two weeks with two contributors.
 
 The service and clients can be exercised with labelled fixtures while hardware work proceeds. The owner accepted Android version 3's keyboard visibility fix, opaque cream dock, monthly heatmap and softer icon. Its isolated Galaxy S23 Ultra/Android 16 workflow checks passed care-record refresh, notes/support, acknowledgement, reconnect, relaunch, account isolation and remote fixture checks. Version 4 adds [patient appointments](docs/patient-appointments.md), preserving those UI decisions; its appointment workflow also passed handset checks. Broader accessibility and actual hardware/model/log integration remain. See the [session checkpoint](docs/SESSION_CHECKPOINT.md), [UI decisions](docs/ux-design-decisions.md) and [Android build/testing guide](docs/android-testing.md).
 
+Both person and recovered English speech models have frozen held-out dataset results: INT8 accuracy75.30% and93.21% respectively. Their complete evidence is verified locally under ignored `.local/ml-evidence/`; model files are transferred separately from Git. Physical-board execution, capture/preprocessing parity, memory/timing and real device logs remain outstanding. See [frozen model identities and integration steps](ml/FROZEN_MODELS.md).
+
 ## Responsibilities
 
-Application testing is paused while model preparation proceeds. The project owner will upload/run the [person-presence](ml/notebooks/01_person_presence_colab.ipynb) and [English/Tamil speech-presence](ml/notebooks/02_speech_presence_colab.ipynb) Colab notebooks; [ML instructions](ml/README.md) describe settings, annotated datasets and remaining gates. Training/export candidates must pass physical-board verification before being treated as deployed models.
+Application testing is paused while hardware integration proceeds. The owner completed the Colab person and English speech baselines and their frozen test evaluations. Tamil speech training is deferred at the owner's request; English/Tamil UI support remains unchanged. The owner handles application/ML preparation, while the teammate owns hardware, firmware and physical validation.
 
 | Workstream  | Owner             | Deliverables                                                                                                                                     |
 | ----------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Application/ML preparation | Project owner | Backend, shared web/Android foundation, dashboards, Android app, deployment/tests and Colab dataset/training preparation |
 | Hardware | Hardware teammate | Component identification, wiring, Arduino C++ firmware, capture/DSP parity, embedded model deployment, local feedback, communication and bench tests |
 
-The hardware teammate has received a separate implementation handoff. The device API below is the proposed v1 integration baseline from that handoff. Freeze its request/response schemas together before connecting firmware and application code.
+The hardware teammate has received a separate implementation handoff. The v1 device API is implemented; use [the current contract](docs/device-contract.md), [remote-check update](docs/hardware-api-update.md) and [device-log extension](docs/device-logs.md) when integrating firmware. Earlier handoff documents contain historical proposed-API and training assignments.
 
 ## Demonstration scope
 
@@ -29,7 +31,7 @@ The hardware teammate has received a separate implementation handoff. The device
 - Optional patient notes and support requests.
 - Assigned-patient history and support-request acknowledgement for caregivers.
 - Assigned-patient history, filters, simple trends and CSV export for clinicians.
-- Tamil and English interface text, with hardware speech evaluation for both languages.
+- Tamil and English interface text; speech training/evaluation starts with English, with Tamil model work deferred at the owner's request.
 - Local server deployment, with the existing Azure VM available for a remote demonstration.
 
 Additional objects/sounds are stretch work after the required flow passes. The approved record-editing/scheduling workflows are demonstrator features; a comprehensive EHR, iOS, full speech transcription, OTA model updates and a finished wearable enclosure remain outside the committed two-week scope.

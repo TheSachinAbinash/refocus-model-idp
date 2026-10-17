@@ -11,6 +11,62 @@ from scripts.build_ml_notebooks import build_speech
 
 
 class SpeechSafeguardTests(unittest.TestCase):
+    def test_batchnorm_recovery_rejects_nontraining_inputs_before_tensorflow(self):
+        for rows in ([], [{"split": "validation"}], [{"split": "test"}]):
+            with self.assertRaisesRegex(ValueError, "training-only"):
+                speech.recalibrate_speech_batchnorm(None, rows, {}, {})
+
+    def test_recovery_rejects_exposed_test_and_existing_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, target = Path(directory) / "source", Path(directory) / "target"
+            source.mkdir()
+            (source / "locked-test-lock.json").write_text("{}")
+            with self.assertRaisesRegex(ValueError, "already exposed"):
+                speech.recover_speech_run(source, target)
+            (source / "locked-test-lock.json").unlink()
+            target.mkdir()
+            with self.assertRaisesRegex(ValueError, "already exists"):
+                speech.recover_speech_run(source, target)
+
+    def test_english_only_reuses_complete_archives_without_contacting_tamil(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "archives").mkdir()
+            digest = hashlib.sha256(b"cached archive").hexdigest()
+            for source, name in [("english", "speech_commands_v0.02.tar.gz"), ("environment", "esc50-pinned.zip")]:
+                (root / source).mkdir()
+                (root / "archives" / name).write_bytes(b"cached archive")
+                (root / source / (".archive-" + name + ".sha256")).write_text(digest)
+            partial = root / "archives/ta_in_female.zip.part"
+            partial.write_bytes(b"interrupted Tamil download")
+            with patch.object(speech, "ENGLISH_SHA256", digest), patch.object(speech.urllib.request, "urlopen", side_effect=AssertionError("Unexpected download")):
+                roots, ledger = speech.ensure_speech_sources(root, languages=("English",))
+            self.assertEqual(set(roots), {"english", "environment"})
+            self.assertNotIn("tamil", ledger)
+            self.assertEqual(partial.read_bytes(), b"interrupted Tamil download")
+
+    def test_english_only_selection_and_reports_do_not_require_tamil(self):
+        config = dict(speech.DEFAULT_SPEECH_CONFIG, positive_recordings_per_language={s: 1 for s in speech.SPLITS}, negative_windows={s: 1 for s in speech.SPLITS})
+        english = [dict(source_id=s + "en", group_id=s + "en", language="English", label=1, split=s) for s in speech.SPLITS]
+        environment = [dict(source_id=s + "neg", group_id=s + "neg", language=None, label=0, split=s) for s in speech.SPLITS]
+        partitions = speech.select_speech_sources(english, [], environment, config)
+        for split, rows in partitions.items():
+            self.assertEqual(len(rows), 2)
+            report = speech.speech_group_metrics(rows, [.9, .1], .5, .4, .6, languages=("English",))
+            self.assertNotIn("Tamil", report)
+            self.assertEqual(report["languages_evaluated"], ["English"])
+            self.assertEqual(report["English"]["binary"]["accuracy"], 1)
+        representative = speech.representative_speech_rows(partitions["train"], 2, 1, languages=("English",))
+        self.assertEqual(len(representative), 2)
+
+    def test_old_configurations_retain_bilingual_scope(self):
+        config = dict(speech.DEFAULT_SPEECH_CONFIG)
+        config.pop("languages")
+        self.assertEqual(speech.speech_languages(config), ("English", "Tamil"))
+        with self.assertRaises(ValueError):
+            speech.validate_speech_config(dict(config, languages=["Tamil"]))
+
     def test_tamil_numeric_speaker_group_is_disjoint_across_prefixes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

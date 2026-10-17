@@ -3,7 +3,9 @@
   "canonical_config": "ml/speech_pipeline.py:DEFAULT_SPEECH_CONFIG",
   "notebook": "ml/notebooks/02_speech_presence_colab.ipynb",
   "task": "speech_presence_not_transcription",
-  "languages_for_evaluation": ["English", "Tamil"],
+  "languages_for_evaluation": ["English"],
+  "deferred_languages": ["Tamil"],
+  "run_name": "speech-en-baseline-01",
   "sample_rate_hz": 16000,
   "channels": 1,
   "window_samples": 16000,
@@ -31,9 +33,9 @@
   "early_stopping_patience": 4,
   "augmentation_train_only": ["gain_0.7_to_1.3", "zero_filled_shift_up_to_100ms", "train_environmental_noise_at_uniform_10_to_30dB_SNR"],
   "dataset_counts_before_audited_filtering": {
-    "train": {"English": 1000, "Tamil": 1000, "non_speech": 2000},
-    "validation": {"English": 200, "Tamil": 200, "non_speech": 400},
-    "test": {"English": 200, "Tamil": 200, "non_speech": 400}
+    "train": {"English": 1000, "non_speech": 1000},
+    "validation": {"English": 200, "non_speech": 200},
+    "test": {"English": 200, "non_speech": 200}
   },
   "dsp_model_input_shape": [1, 49, 40, 1],
   "export": "full_integer_INT8_with_train_only_representative_features",

@@ -69,15 +69,15 @@ def build_speech():
             cell.update(execution_count=None, outputs=[])
         cells.append(cell)
 
-    add("markdown", """# re:Focus — speech presence (English/Tamil)
+    add("markdown", """# re:Focus — speech presence (English first; Tamil optional)
 
 Self-contained notebook: upload to [Colab](https://colab.research.google.com/), use a fresh Python runtime, select GPU if available, and run in order. No application account, private repository clone or hardware is required. Detect **speech presence**, without transcription or language classification.
 
-**Default first run is a cheap synthetic pipeline smoke test. It contains no English/Tamil recordings and produces no accuracy evidence.** Afterwards switch SYNTHETIC_SMOKE=False and choose a new run name for the real annotated-corpus baseline. Initial real-data downloads total several GB, even if training counts are reduced. Allow at least 14 GiB free or use existing corpus roots on your own Drive.
+**Default first run is a cheap synthetic pipeline smoke test. It contains no language recordings and produces no accuracy evidence.** Afterwards switch SYNTHETIC_SMOKE=False and choose a new run name for the real annotated-corpus baseline. English is enabled by default; **Tamil is deferred and is not downloaded or evaluated**. Initial English/environmental downloads still total several GB. Allow at least 14 GiB free or use existing corpus roots on your own Drive.
 
-Real sources: [Speech Commands v0.02](https://arxiv.org/abs/1804.03209) (English), [OpenSLR65](https://www.openslr.org/65/) (Tamil), [ESC-50](https://github.com/karolpiczak/ESC-50) (environmental negatives). The first two label utterances, not exact 1-second speech boundaries; the environmental class does not guarantee no background voices. **Window labels are weak; this is not a clean VAD benchmark.** Retain source attribution/licenses (CC BY4 / CC BY-SA4 / ESC CC BY-NC respectively). Research demonstration only.
+Real sources: [Speech Commands v0.02](https://arxiv.org/abs/1804.03209) (English) and [ESC-50](https://github.com/karolpiczak/ESC-50) (environmental negatives). Optional [OpenSLR65](https://www.openslr.org/65/) Tamil requires explicitly adding Tamil to LANGUAGES and a separate run. Word/utterance labels are not exact 1-second speech boundaries; environmental classes do not guarantee no background voices. **Window labels are weak; this is not a clean VAD benchmark.** Retain source attribution/licenses (CC BY4 / ESC CC BY-NC; optional Tamil CC BY-SA4). Research demonstration only.
 
-English retains official speaker-separated lists. Tamil uses the five-digit speaker IDs documented in the [original paper, section 3](https://aclanthology.org/2020.lrec-1.800/), assigned 70/15/15 by seeded group rank. ESC retains folds 1–3/4/5 and quarantines all clips from any original source spanning partitions, recording exclusions. Splits precede crops/augmentation; exact source and PCM duplicates are audited. Report English and Tamil separately against the same negative pool; source/language confounds remain.
+English retains official speaker-separated lists. If enabled later, Tamil uses documented speaker IDs and a seeded 70/15/15 group split. ESC retains folds 1–3/4/5 and quarantines original sources spanning partitions. Splits precede crops/augmentation; exact source and PCM duplicates are audited. Reports name only enabled languages. English-only results establish no Tamil performance; source confounds remain.
 
 The INT8 classifier consumes **[1,49,40,1] normalized log-mel features**; it does not contain microphone capture or DSP. Your teammate must match the exported coefficients and PCM→features→INT8 fixtures and measure actual Arduino memory/operators/timings. Successful export does not prove board fit. No old re:Focus code/models or patient records are used.
 """)
@@ -86,13 +86,17 @@ The INT8 classifier consumes **[1,49,40,1] normalized log-mel features**; it doe
     add("code", "# Optional; otherwise skip this cell.\n# from google.colab import drive\n# drive.mount('/content/drive')\n")
     add("markdown", "## Pipeline source\nEmbedded verbatim from `ml/speech_pipeline.py`; no hidden repository dependency.\n")
     add("code", (ROOT / "ml/speech_pipeline.py").read_text(encoding="utf-8"))
-    add("markdown", "## Settings\nDefault baseline: 1,000 English + 1,000 Tamil positive recordings and 2,000 negative windows for training; 200 + 200 + 400 for validation and the same for locked test, before documented duplicate/weak-positive filtering. One energy-selected 1s crop per positive recording; nonoverlapping 1s negative windows. Synthetic smoke overrides counts below. A real-data smoke can reduce counts after downloads are cached; it is still not accuracy evidence.\n")
+    add("markdown", "## Settings\nEnglish-only baseline: 1,000 English positives + 1,000 negatives for training; 200 + 200 for validation and the same for locked test, before duplicate/weak-positive filtering. Tamil is optional and deferred by default. One energy-selected 1s crop per positive recording; nonoverlapping negative windows. Use a new run name when changing language selection.\n")
     add("code", """CONFIG = dict(DEFAULT_SPEECH_CONFIG)
+LANGUAGES = ['English']  # Tamil is deferred. Optional future selection: ['English', 'Tamil'].
+CONFIG['languages'] = LANGUAGES
+CONFIG['run_name'] = 'speech-en-baseline-01' if len(LANGUAGES) == 1 else 'speech-en-ta-baseline-01'
+CONFIG['negative_windows'] = {s: n * len(LANGUAGES) for s, n in CONFIG['positive_recordings_per_language'].items()}
 SYNTHETIC_SMOKE = True  # First cheap check. Set False for the real annotated-corpus run.
 if SYNTHETIC_SMOKE:
-    CONFIG.update(run_name='speech-synthetic-smoke-01', smoke_only=True,
+    CONFIG.update(run_name='speech-en-synthetic-smoke-01' if len(LANGUAGES) == 1 else 'speech-en-ta-synthetic-smoke-01', smoke_only=True,
         positive_recordings_per_language={'train': 12, 'validation': 3, 'test': 3},
-        negative_windows={'train': 24, 'validation': 6, 'test': 6},
+        negative_windows={'train': 12 * len(LANGUAGES), 'validation': 3 * len(LANGUAGES), 'test': 3 * len(LANGUAGES)},
         batch_size=8, max_epochs=1, representative_windows=12)
 DATA_ROOT = Path('/content/refocus-speech-data')
 RUN_ROOT = Path('/content/refocus-runs')
@@ -100,7 +104,7 @@ RUN_ROOT = Path('/content/refocus-runs')
 # RUN_ROOT = Path('/content/drive/MyDrive/refocus-ml-runs')
 RUN_DIR = RUN_ROOT / CONFIG['run_name']
 LOCAL_SOURCES = {}  # Empty = download the real original corpora when SYNTHETIC_SMOKE=False.
-# To reuse complete original corpora already on your Drive, for example:
+# To reuse complete original corpora already on your Drive, for example (Tamil not required):
 # LOCAL_SOURCES = {'english': '/content/drive/MyDrive/datasets/speech_commands_v0.02',
 #                  'tamil': '/content/drive/MyDrive/datasets/openslr65',
 #                  'environment': '/content/drive/MyDrive/datasets/ESC-50'}
@@ -117,7 +121,7 @@ else:
     add("code", "model, normalization = train_speech(CONFIG, partitions, RUN_DIR)\n")
     add("markdown", "## Download a checkpoint copy before conversion\nUse this ZIP for deliberate recovery if export/runtime fails; no locked test is evaluated here. Automatic interrupted-run resume is not implemented.\n")
     add("code", "from google.colab import files\nfiles.download(bundle_speech_run(RUN_DIR))\n")
-    add("markdown", "## Strict INT8 export and validation\nRepresentative features contain training English, Tamil and negatives only. Operating threshold is selected on combined validation F1, with a provisional ±0.1 uncertainty band. Report both languages separately with shared negatives, float/INT8 difference and quantized-input saturation. These scores are not calibrated probabilities; do not apply softmax again. Leave the real test locked while reviewing validation. After freezing the final candidate, set EVALUATE_LOCKED_TEST=True and rerun this export cell once. Do not use test results to tune a new candidate. No default accuracy threshold implies clinical or hardware acceptance.\n")
+    add("markdown", "## Strict INT8 export and validation\nRepresentative features contain training examples from enabled languages and negatives only. Threshold is selected on validation F1, with a provisional ±0.1 uncertainty band. Reports name only enabled languages and record float/INT8 differences and input saturation. These scores are not calibrated probabilities; do not apply softmax again. Leave EVALUATE_LOCKED_TEST=False while reviewing validation. After freezing the final candidate, opt into its test once; do not tune from test results. No default accuracy threshold implies clinical/hardware acceptance.\n")
     add("code", "EVALUATE_LOCKED_TEST = False\nreport = export_speech(model, normalization, CONFIG, partitions, RUN_DIR, evaluate_test=EVALUATE_LOCKED_TEST)\n")
     add("markdown", "## Download evidence and stop\nSave the final ZIP. Return `export/metrics.json`, `export/model-contract.json`, `data-audit.json` and `history.csv` for review. Firmware candidates include TFLite/C data, tensor quantization, Hann/mel coefficients, normalization and train-only PCM/feature/INT8/output fixtures. Digital silence is a DSP diagnostic, not a disconnected-microphone detector. The 100KB classifier objective excludes DSP coefficients, buffers, tensor arena, microphone and Wi-Fi memory. **No physical deployment/accuracy claim follows from this notebook.** No automatic cloud job or application testing starts afterwards.\n")
     add("code", "evidence_zip = bundle_speech_run(RUN_DIR)\nprint(evidence_zip)\nfiles.download(evidence_zip)\n")

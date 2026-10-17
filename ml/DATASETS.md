@@ -1,6 +1,6 @@
 # Dataset proposal and attribution ledger
 
-Status: both preparation/training notebooks implemented; real-data model training/evaluation remains pending. No local demo/QA records, old model weights, old inference code or clinical data enter these datasets. Public original audio already present outside this repository may be reused after identity/license verification. Do not commit raw datasets, caches or recordings.
+Status on17 October: the owner completed the person baseline and its frozen held-out evaluation in Colab. Speech now defaults to English only; Tamil is explicitly deferred due to source download speed and remains an optional future source below. Real English speech training/evaluation is pending. No demo/QA records, old weights/inference code or clinical data enter training. Public original audio may be reused with source/terms verification; do not commit datasets/caches/recordings.
 
 | Role | Source and labels | Planned grouping | Terms/source |
 | --- | --- | --- | --- |
