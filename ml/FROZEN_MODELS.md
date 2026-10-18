@@ -45,7 +45,7 @@ The owner moved the complete extracted evidence into these local workspace folde
 
 The final speech ZIP is also preserved at `.local/ml-evidence/speech-en-bn-recovery-01/held-out/speech-en-bn-recovery-01-evidence.zip`, ZIP SHA-256 `3c315af41929c9f45ddc85972f96677f6e235e50d68d234b6ef4bab74329d61c`.
 
-**Generated artifacts are ignored by Git.** Pulling the repository does not download models/checkpoints/fixtures. Transfer the two evidence folders or ZIPs separately to the teammate and verify the model hashes after transfer. No smaller paired handoff ZIP has been assembled yet.
+**Generated artifacts are ignored by Git.** Pulling the repository does not download models/checkpoints/fixtures. Transfer the two evidence folders or ZIPs separately to the teammate and verify the model hashes after transfer. The paired firmware handoff is now available locally at `.local/hardware-handoff/refocus-firmware-20261017-v1.zip`. Its portable checker, numerical report format and build instructions are documented in the repository's `ml/FIRMWARE_HANDOFF.md` and the bundle README. It contains the frozen exports and seven training/DSP fixtures; desktop verification does not establish board execution.
 
 ## Firmware reference
 
@@ -58,12 +58,16 @@ Use each folder's `export/model-contract.json`, C model header, operator invento
 
 Classifier sizes exclude tensor arenas, capture/DSP buffers, networking and firmware. Speech also needs41,120bytes of dense mel coefficients and1,920bytes of Hann coefficients. Exact boards, PSRAM and microphone capabilities remain unconfirmed; file size does not establish board fit.
 
+## Handoff status — 18 October 2026
+
+The owner confirms the final firmware bundle was sent to the colleague for verification. Its original ZIP/checksum remain unchanged. Receipt/integrity acknowledgement, the exact hardware profile, board fixture dumps and physical capture/memory/timing evidence have not been returned. The existing desktop comparison is not board verification. Models and thresholds remain frozen.
+
 ## Next milestone
 
 1. Teammate confirms component identities, waveform audio capability, wiring and Arduino-compatible runtime/build; identifies which board runs each model.
-2. Transfer models and check on-board fixture parity, then actual camera/microphone preprocessing. Record discrepancies/tolerances and serial evidence.
+2. Colleague verifies the received bundle identity and returns on-board fixture parity results, then actual camera/microphone preprocessing evidence. Record discrepancies/tolerances and serial evidence.
 3. Measure flash, tensor arenas, peak capture/DSP/network RAM and inference/capture-to-feedback timing on the complete build.
 4. Connect physical-button and Android-origin checks to an isolated QA patient using the implemented [device contract](../docs/device-contract.md), [remote commands](../docs/hardware-api-update.md) and [device logs](../docs/device-logs.md). Verify stable IDs, acknowledgement, retries, reconnect and duplicates using real firmware.
 5. Keep public-dataset, application-fixture and physical-board evidence separate. Broader application testing remains paused until the owner resumes it.
 
-English speech only is evaluated; Tamil speech and extra objects/sounds are deferred. Accepted English/Tamil UI and Android version4 remain unchanged. Speech has a13.11% environmental false-positive rate; person inference also has substantial errors. No clinical or hallucination-detection effectiveness is established. See [VALIDATION.md](VALIDATION.md) for evidence and recovery history.
+English speech only is evaluated; Tamil speech and extra objects/sounds are deferred. Accepted English/Tamil UI and Android version4 remain unchanged. Speech has a13.11% environmental false-positive rate; person inference also has substantial errors. No clinical or hallucination-detection effectiveness is established. The repository's `ml/VALIDATION.md` records full evaluation/recovery history; packaged evidence summaries are under `evidence/person` and `evidence/speech`.

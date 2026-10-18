@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "models": {
+    "person": {
+      "evidence_folder": "person-baseline-01-evidence",
+      "version": "person-baseline-01",
+      "filename": "person-int8.tflite",
+      "header": "person_model_data.h",
+      "bytes": 305768,
+      "sha256": "4cfd86f6f3b16e57d0e67c4926309841252697a978f04a415f9f5deb0923dade",
+      "manifest_sha256": "31106f9097c4b5e67daf4f7108a810241e1fdb87f2f911c3488a9d1f6efa3811",
+      "preprocessing_version": "rgb96-pillow-bilinear-v1",
+      "input_shape": [
+        1,
+        96,
+        96,
+        3
+      ],
+      "labels": [
+        "non_person",
+        "person"
+      ],
+      "binary_threshold": 0.45,
+      "uncertain_low": 0.35,
+      "uncertain_high": 0.55,
+      "classifier_fixtures": 4,
+      "contract_sha256": "bfb34ef3da4caeae161b9c4c2fb214c45a0b8d7a94d1999e2c879e13d5c41b1c"
+    },
+    "speech": {
+      "evidence_folder": "speech-en-bn-recovery-01-evidence",
+      "version": "speech-en-bn-recovery-01",
+      "filename": "speech-int8.tflite",
+      "header": "speech_model_data.h",
+      "bytes": 14088,
+      "sha256": "adce821756de67015085316815dd7ab28ffb697ae5605cdfac610e8ef09d624b",
+      "manifest_sha256": "548938a0d2c8bea9bb348779e4eba30ee3b0108d0149e64d9daa7cfdb21ac5cd",
+      "normalization_sha256": "e38c93d1db09a734fd45f674dd8c1616c8b0a850f5268324cdacd3051b2e9a6b",
+      "preprocessing_version": "audio16k-logmel40-480-320-v1",
+      "input_shape": [
+        1,
+        49,
+        40,
+        1
+      ],
+      "labels": [
+        "non_speech",
+        "speech"
+      ],
+      "binary_threshold": 0.33,
+      "uncertain_low": 0.23,
+      "uncertain_high": 0.43,
+      "classifier_fixtures": 2,
+      "contract_sha256": "c459533a8797364c7ab95763dd021a8be0b1712d148c6893eec12bad935394a5",
+      "dsp_files_sha256": {
+        "hann480-f32le.bin": "fdfc9da2d29b2b30284577937ceccf3faf1ad6b6c03a43f7a0e6ba770dbfa5c8",
+        "mel-weights-f32le.bin": "738e4261b01bb497a64bff3f6b380dc4efa65ec617d61950438a4ca1db3374c7",
+        "speech_dsp_data.h": "4c1dda859c6d417322419ba5b91c48603fc3b99dbda659abd69d5df2e20d122e"
+      }
+    }
+  }
+}

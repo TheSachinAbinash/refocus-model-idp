@@ -1,4 +1,22 @@
-# ML preparation verification — 15 October 2026
+# ML verification and evidence
+
+## 18 October: handoff sent; source checkpoint
+
+The owner confirms the firmware handoff was sent to the colleague for verification. No returned board report, hardware profile, integrity acknowledgement or physical sensing/resource/timing evidence has been supplied. Sending the handoff is not board acceptance.
+
+Rechecked the original1,046,342-byte ZIP, SHA-256 `50d5bead1948c5dec9e6779a88abcb7f17a8947839d7ef5391b4544c9cbc740b`, sidecar and archive CRC. The extracted71-file/seven-fixture integrity check passed; current portable verifier and frozen JSON specification are byte-identical to the tested bundled copies. Preserved desktop report/comparison still shows a complete numerical pass. Models, exported contracts, thresholds and shipped bundle were not rebuilt or changed. The previous33 ML safeguards and seven desktop comparisons passed on17 October; no fresh training, held-out inference, board testing, API mutation or renewed app tests were performed for this documentation/checkpoint update.
+
+The owner requested committing and pushing the package/tool source and updated state. Generated binaries/evidence remain excluded from Git; refer to the commit containing this section for source identity. Next prepare an isolated integration QA setup using the existing provisioning CLI/API, then review actual board results when returned.
+
+## 17 October: portable firmware bundle and fixture comparator
+
+The owner's complete extracted frozen evidence was used to build `.local/hardware-handoff/refocus-firmware-20261017-v1.zip` (1,046,342bytes; SHA-256 `50d5bead1948c5dec9e6779a88abcb7f17a8947839d7ef5391b4544c9cbc740b`). The71-file inventory includes both models/C headers, contracts, speech coefficients/normalization, training-only fixtures, original source attribution, selected evidence summaries and current device API documentation/schemas. The machine-readable frozen specification pins contract and speech coefficient/header hashes as well as original model/manifest/normalization identities. C model bytes are checked against TFLite blobs. Fixture source metadata must belong to the frozen training manifest; no test fixtures or model retraining enter this package.
+
+**33 standard-library ML safeguards passed** (23 earlier safeguards plus10 bundle/comparison tests). New tests cover altered headers/thresholds/test locks, an allowlisted ZIP roundtrip that excludes planted checkpoints/credentials, rejection of a claimed train fixture absent from its source manifest, signed INT8 differences, feature error tolerances/nonfinite values, near-threshold observation flips, wrong identities, duplicate/missing fixtures, unsafe paths/unlisted artifacts, hardware metadata, DSP-only semantics and duplicate JSON keys.
+
+Ran the final bundled standalone checker from its own directory with the existing local ML environment (Python3.12.14/TensorFlow2.20.0/NumPy2.5.4). It independently recomputed person normalization/quantization and speech log-mel features from exported RGB96/PCM inputs using NumPy and the frozen Hann/mel coefficients, then invoked the two TFLite models. All four person and two speech classifier fixtures produced **exactly matching INT8 inputs and raw output pairs**; silence DSP also matched. The maximum normalized-feature difference was2.9087067e-5, within feature atol1e-4/rtol1e-5. The final comparison passed at stricter input/output tolerance0 LSB. Default board output tolerance remains1 LSB with mandatory unchanged observation policy; these are provisional engineering comparisons, not validated clinical or hardware acceptance criteria.
+
+Final reports are `.local/hardware-handoff/desktop-final-v1/desktop-report.json` and `comparison.json`, marked `desktop_diagnostic`. Archive CRC, inventory equality and every archived file's hash/length passed independent ZIP readback. A blank hardware report template was generated successfully. Original frozen model artifacts were read only; no held-out inference, model training, application changes, hardware execution or API mutation occurred. Hardware-returned dumps, real capture parity, resource/timing measurements and device logs remain outstanding. See [FIRMWARE_HANDOFF.md](FIRMWARE_HANDOFF.md) for portable commands, report format, tolerances and return-code meanings.
 
 ## 17 October: frozen English speech held-out result
 

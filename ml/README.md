@@ -1,5 +1,7 @@
 # ML training workstream
 
+The owner sent the paired firmware ZIP and portable fixture checker to the hardware colleague on18 October; board verification is pending. Read [FIRMWARE_HANDOFF.md](FIRMWARE_HANDOFF.md) for transfer/build commands and board-dump comparisons; the final local ZIP is `.local/hardware-handoff/refocus-firmware-20261017-v1.zip`. All33 ML safeguards and seven desktop fixture comparisons passed. Physical-board checks remain outstanding.
+
 Start with [FROZEN_MODELS.md](FROZEN_MODELS.md) for the completed candidates, verified local artifact locations, checksums and hardware integration steps. The notebook sections below document reproduction; existing candidates do not need another training/test run.
 
 **Speech result review, 17 October:** The owner completed [BatchNorm recovery](RECOVER_SPEECH_BATCHNORM.md), froze the candidate and explicitly evaluated its held-out test. INT8 test accuracy93.21%, precision89.19%, recall99.0%, F1 0.9384 on383 windows;29 uncertain and a13.11% environmental false-positive rate. Actual model bytes, test lock and prediction-derived reports were verified; final evidence is preserved locally outside Git. Keep the model/preprocessing/thresholds frozen and do not tune against the exposed test. Both person and English speech now have dataset-test evidence; next prepare their firmware handoff and verify actual board capture, preprocessing, memory and timing. See [VALIDATION.md](VALIDATION.md) for identity and limits. No hardware result is implied.
