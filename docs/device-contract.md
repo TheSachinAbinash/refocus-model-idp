@@ -50,3 +50,7 @@ Server receipt and device capture times are separate. History is ordered by inge
 Heartbeats report firmware/boot identity, uptime, busy state, sensor availability, queued results and dropped results. Start with a 10-second interval. Application status is `never_seen`, `online` for a heartbeat received within 30 seconds, then `stale`. A queued completion upload does not refresh heartbeat freshness.
 
 Retry transient network failures with bounded backoff. Remove a queued result after stored/duplicate acknowledgement. Correct rejected credentials or invalid/conflicting contents rather than changing identifiers to hide errors.
+
+## Isolated integration workspace
+
+The [hardware integration QA helper](HARDWARE_INTEGRATION_QA.md) provisions a separate database, assigned test accounts and distinct fixture/hardware credentials. Its software rehearsal uses fixture credentials in a disposable database copy, preserving the actual board QA history. Existing request/response contracts remain unchanged.
