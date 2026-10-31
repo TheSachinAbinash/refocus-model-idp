@@ -66,7 +66,7 @@ If using the **installed APK** on your phone:
 2. Ensure your phone is on the **same Wi-Fi network** as your laptop.
 3. On the login screen, enter your laptop's IP address into the **Server Address** field:
    ```text
-   http://192.168.0.101:8000
+   http://10.72.46.202:8000
    ```
 
 ---
