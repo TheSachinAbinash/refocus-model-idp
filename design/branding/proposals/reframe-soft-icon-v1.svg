@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 192 192" role="img" aria-labelledby="title">
+  <title id="title">re:Focus softer app icon — proposal for approval</title>
+  <rect width="192" height="192" rx="48" fill="#f8f7ef"/>
+  <g transform="translate(32 32)">
+    <rect x="19" y="19" width="61" height="61" rx="23" stroke="#4c785f" stroke-width="7" fill="none"/>
+    <rect x="48" y="48" width="61" height="61" rx="23" stroke="#a3bd8b" stroke-width="7" fill="none"/>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+.git
+.local
+.venv
+**/node_modules
+**/dist
+**/.expo
+apps/mobile/android
+**/__pycache__
+**/.pytest_cache
+**/.env
+**/.env.*
+**/*.sqlite*
+**/*.db*
+recordings
+uploads

@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    image: refocus-model-idp:local
+    restart: unless-stopped
+    ports:
+      - '${REFOCUS_BIND_ADDRESS:-127.0.0.1}:8080:8000'
+    environment:
+      REFOCUS_DATABASE_PATH: /data/refocus.sqlite3
+      REFOCUS_WEB_DIRECTORY: /app/web
+    volumes:
+      - refocus-data:/data
+volumes:
+  refocus-data:

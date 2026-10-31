@@ -1,0 +1,95 @@
+{
+  "$defs": {
+    "SensorAvailability": {
+      "additionalProperties": false,
+      "properties": {
+        "audio": {
+          "enum": [
+            "available",
+            "unavailable",
+            "failed"
+          ],
+          "title": "Audio",
+          "type": "string"
+        },
+        "vision": {
+          "enum": [
+            "available",
+            "unavailable",
+            "failed"
+          ],
+          "title": "Vision",
+          "type": "string"
+        }
+      },
+      "required": [
+        "vision",
+        "audio"
+      ],
+      "title": "SensorAvailability",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "boot_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Boot Id",
+      "type": "string"
+    },
+    "busy": {
+      "title": "Busy",
+      "type": "boolean"
+    },
+    "device_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,95}$",
+      "title": "Device Id",
+      "type": "string"
+    },
+    "dropped_results": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Dropped Results",
+      "type": "integer"
+    },
+    "firmware_version": {
+      "maxLength": 96,
+      "minLength": 1,
+      "title": "Firmware Version",
+      "type": "string"
+    },
+    "queued_results": {
+      "maximum": 65535,
+      "minimum": 0,
+      "title": "Queued Results",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "sensors": {
+      "$ref": "#/$defs/SensorAvailability"
+    },
+    "uptime_ms": {
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Uptime Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "device_id",
+    "boot_id",
+    "firmware_version",
+    "uptime_ms",
+    "busy",
+    "sensors",
+    "queued_results",
+    "dropped_results"
+  ],
+  "title": "Heartbeat",
+  "type": "object"
+}

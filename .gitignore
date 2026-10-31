@@ -1,0 +1,53 @@
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# JavaScript and Android tooling
+node_modules/
+dist/
+build/
+.expo/
+apps/mobile/android/
+*.tsbuildinfo
+.gradle/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated local data
+.local/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+recordings/
+uploads/
+*.log
+
+# ML source/notebooks are versioned; data and generated run artifacts are local.
+ml/data/
+ml/runs/
+ml/artifacts/
+ml/**/.ipynb_checkpoints/
+
+# Editor and operating-system files
+.idea/
+.DS_Store
+Thumbs.db

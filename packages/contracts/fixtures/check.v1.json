@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "device_id": "fixture-001",
+  "boot_id": "fixture-boot-001",
+  "check_id": "fixture-boot-001:17",
+  "command_id": null,
+  "origin": "button",
+  "firmware_version": "fixture-0.1.0",
+  "policy_version": "evidence-v1",
+  "clock_status": "unsynced",
+  "captured_at_utc": null,
+  "started_uptime_ms": 12000,
+  "completed_uptime_ms": 13300,
+  "total_latency_ms": 1300,
+  "vision": {
+    "capture_status": "ok",
+    "observation": "detected",
+    "score": 0.84,
+    "quality_flags": [],
+    "model_version": "fixture-person-int8-v1",
+    "preprocessing_version": "vision96-rgb-v1",
+    "window_start_uptime_ms": 12000,
+    "window_end_uptime_ms": 12050,
+    "inference_ms": 90,
+    "error_code": null
+  },
+  "audio": {
+    "capture_status": "ok",
+    "observation": "not_detected",
+    "score": 0.08,
+    "quality_flags": [],
+    "model_version": "fixture-speech-int8-v1",
+    "preprocessing_version": "audio16k-logmel40-v1",
+    "window_start_uptime_ms": 12200,
+    "window_end_uptime_ms": 13200,
+    "inference_ms": 40,
+    "error_code": null
+  }
+}

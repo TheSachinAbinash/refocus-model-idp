@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "device_id": "fixture-001",
+  "boot_id": "fixture-boot-001",
+  "firmware_version": "fixture-0.1.0",
+  "uptime_ms": 15000,
+  "busy": false,
+  "sensors": {"vision": "available", "audio": "available"},
+  "queued_results": 0,
+  "dropped_results": 0
+}

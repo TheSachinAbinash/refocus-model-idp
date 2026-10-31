@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "re:Focus",
+    "icon": "./assets/icon.png",
+    "slug": "refocus-model-idp",
+    "version": "0.1.0",
+    "platforms": [
+      "android"
+    ],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "org.refocus.research",
+      "versionCode": 4,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundColor": "#f8f7ef"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "df1010da-659f-4cb9-b05c-5c5abc942c4f"
+      }
+    }
+  }
+}

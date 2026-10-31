@@ -1,0 +1,330 @@
+.appointment-create,
+.calendar-period,
+.calendar-toolbar,
+.selected-appointment-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.appointment-create .care-field {
+  min-width: min(230px, 100%);
+}
+.quiet-care .calendar-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.calendar-toolbar {
+  padding: 18px 20px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.calendar-period h2 {
+  min-width: 130px;
+}
+.calendar-modes {
+  display: flex;
+  background: #edf1e7;
+  padding: 4px;
+  border-radius: 10px;
+  gap: 3px;
+}
+.calendar-modes button {
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 12px;
+  font-size: 13px;
+}
+.calendar-modes [aria-pressed='true'] {
+  background: #fffefb;
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: 0 1px 4px #253e3314;
+}
+.calendar-scroll {
+  overflow-x: auto;
+}
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  min-width: 780px;
+}
+.calendar-weekdays {
+  background: #f1f4eb;
+}
+.calendar-weekdays span {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  border-right: 1px solid var(--border);
+}
+.calendar-day {
+  min-height: 140px;
+  padding: 9px;
+  border-right: 1px solid var(--border);
+  border-top: 1px solid var(--border);
+  min-width: 0;
+}
+.calendar-grid.week .calendar-day {
+  min-height: 380px;
+}
+.calendar-day:nth-child(7n),
+.calendar-weekdays span:last-child {
+  border-right: 0;
+}
+.calendar-day.outside-month {
+  background: #f6f7f2;
+}
+.calendar-day-number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  height: 25px;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+.calendar-day.today .calendar-day-number {
+  border-radius: 50%;
+  color: #fffefb;
+  background: var(--accent);
+}
+.calendar-event {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  background: #e6efde;
+  color: #285d46;
+  border: 1px solid #cadbbb;
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  padding: 8px;
+  margin-bottom: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.calendar-event strong {
+  font-size: 12px;
+}
+.calendar-event span,
+.calendar-event small {
+  font-size: 11px;
+}
+.calendar-event.completed {
+  background: #edf0e9;
+  border-color: #dce3d7;
+  color: #52684c;
+}
+.calendar-event.cancelled {
+  background: #f1ede5;
+  border-color: #ded4c4;
+  color: #746754;
+}
+.calendar-event.cancelled strong {
+  text-decoration: line-through;
+}
+.calendar-event.missed {
+  background: #f6ece1;
+  border-color: #e7d0b3;
+  color: #7e5d31;
+}
+.calendar-agenda {
+  padding: 20px;
+  display: grid;
+  gap: 20px;
+}
+.calendar-agenda article h3 {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.calendar-agenda .calendar-event {
+  padding: 16px;
+}
+.calendar-agenda .calendar-event strong {
+  font-size: 15px;
+}
+.calendar-agenda .calendar-event span {
+  font-size: 13px;
+}
+.calendar-loading {
+  padding: 16px 20px;
+  color: var(--muted);
+}
+.calendar-panel > .notice {
+  margin: 18px;
+}
+.selected-appointment-heading {
+  justify-content: space-between;
+}
+.appointment-summary {
+  display: grid;
+  gap: 12px;
+}
+.appointment-status {
+  display: inline-flex;
+  width: fit-content;
+  padding: 4px 10px;
+  background: #e6efde;
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--accent);
+}
+.appointment-status.cancelled,
+.appointment-status.missed {
+  background: #f6ecd9;
+  color: #795a27;
+}
+.quiet-care .inbox-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.inbox-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 20px;
+}
+.inbox-search {
+  flex: 1;
+  min-width: min(240px, 100%);
+}
+.notification-count {
+  margin-left: auto;
+  display: inline-grid;
+  place-items: center;
+  padding: 2px 6px;
+  min-width: 22px;
+  min-height: 22px;
+  border-radius: 12px;
+  background: #e6efde;
+  color: #285d46;
+  font-size: 11px;
+  font-weight: 800;
+}
+.inbox-bulk {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #f4f6ee;
+}
+.inbox-bulk .check-field {
+  margin-right: auto;
+}
+.inbox-bulk .button {
+  min-height: 36px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.inbox-message {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.inbox-message > input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  margin: 6px 0 0;
+  flex-shrink: 0;
+}
+.inbox-message.unread {
+  background: #eef4e7;
+}
+.inbox-open {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+  display: grid;
+  gap: 9px;
+}
+.inbox-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+.inbox-text {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.inbox-open time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.importance-button {
+  flex-shrink: 0;
+}
+.importance-button[aria-pressed='true'] {
+  color: #8d6d22;
+}
+.unread-label {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.urgent-label {
+  color: #8c4835;
+  background: #f6e6df;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  width: fit-content;
+}
+.inbox-panel > .notice {
+  margin: 18px;
+}
+.inbox-panel > .button {
+  margin: 18px;
+}
+@media (max-width: 650px) {
+  .calendar-toolbar {
+    padding: 14px;
+  }
+  .calendar-period {
+    gap: 5px;
+  }
+  .calendar-period h2 {
+    font-size: 15px;
+    min-width: 105px;
+  }
+  .calendar-modes {
+    width: 100%;
+    justify-content: space-around;
+  }
+  .inbox-filters {
+    padding: 15px;
+  }
+  .inbox-bulk {
+    padding: 12px;
+  }
+  .inbox-bulk .check-field {
+    flex-basis: 100%;
+    margin-bottom: 5px;
+  }
+  .inbox-message {
+    padding: 15px 12px;
+    gap: 6px;
+  }
+  .inbox-message .icon-button {
+    padding: 6px;
+  }
+  .inbox-text {
+    font-size: 13px;
+  }
+}
